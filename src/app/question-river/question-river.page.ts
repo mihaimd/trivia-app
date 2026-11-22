@@ -246,7 +246,8 @@ export class QuestionRiverPage implements OnInit, OnDestroy {
               console.log('Ad closed, navigating now...');
               if (this.selectedQuestion?.id) {
                 localStorage.setItem('tryAgainType', 'ad');
-                this.router.navigate(['tabs/home/q-detail/', 0, 0, 0, this.selectedQuestion.id, true, true]);
+                const tryAgainAdId = this.selectedQuestion?.id + 1000;
+                this.router.navigate(['tabs/home/q-detail/', 0, 0, 0, tryAgainAdId, true, true]);
               }
 
               // 2. Clean up the listener after it fires
@@ -275,7 +276,8 @@ export class QuestionRiverPage implements OnInit, OnDestroy {
               if (!this.authService.isGuest(this.currentUser)) {
                 this.firebaseService.updateUser(this.currentUser.uid, { totalGoldCoins: this.currentUser.totalGoldCoins });
               }
-              this.router.navigate(['tabs/home/q-detail/', 0, 0, 0, this.selectedQuestion.id, true, true]);
+              const tryAgainAdGold = this.selectedQuestion?.id + 1000;
+              this.router.navigate(['tabs/home/q-detail/', 0, 0, 0, tryAgainAdGold, true, true]);
             } else {
               this.router.navigate(['tabs/home/gold-coins']);
             }

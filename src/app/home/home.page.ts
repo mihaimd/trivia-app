@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject,  } from '@angular/core';
+import { Component, inject, } from '@angular/core';
 import {
   RefresherCustomEvent, IonHeader, IonToolbar, IonTitle, IonContent, IonRefresher, IonRefresherContent, IonList, IonCard, IonCardHeader, IonCardTitle, IonCardSubtitle, IonCardContent, IonFooter, IonButton, IonIcon, IonFab, IonFabButton, IonFabList, IonButtons, IonTabBar, IonTabButton, IonLabel,
   IonImg,
@@ -96,7 +96,7 @@ export class HomePage {
   ) {
     addIcons({ personCircleOutline, cameraOutline, home, personCircle, heart, logoIonic });
   }
-  
+
   async ionViewWillEnter() {
     this.currentUser = this.authService.getUserProfileFromLocal();
     if (this.currentUser) {
@@ -138,7 +138,7 @@ export class HomePage {
           if (value && value.country) {
             this.country = value.country || AppConstants.DEFAULT_COUNTRY;
             this.country_code = value.country_code || AppConstants.DEFAULT_COUNTRY_CODE;
-            if(this.currentUser){
+            if (this.currentUser) {
               this.currentUser.country = this.country;
               this.currentUser.country_code = this.country_code;
               this.authService.saveUserProfileInLocal(this.currentUser);
@@ -167,7 +167,7 @@ export class HomePage {
             this.completedRivers = this.dataService.getCompletedRiverQuestionsFromLocal();
             this.challengeProgress = this.completedRivers.questions.filter((CRQ) => CRQ.correct).length;
             this.appPlayerData = this.dataService.getAppPlayerDataFromLocal();
-            
+
             const allCompletedCampaignsIdsByUser: number[] = this.appPlayerData.completedCampaignsIds.sort();
             const allCompletedCampaignsByUser = this.appPlayerData.completedCampaigns.sort((a, b) => a.id - b.id);
             const lastIndexOf = allCompletedCampaignsByUser.length - 1;
@@ -200,49 +200,22 @@ export class HomePage {
       (ev as RefresherCustomEvent).detail.complete();
     }, 3000);
   }
-  
+
 
   goToHowTo() {
-    if (this.currentUser) {
-      if (this.currentUser.isChallengeStart) {
-        if (this.currentSeason) {
-          const CS = this.currentSeason;
-          const now = new Date();
-          if (now.getTime() < this.currentSeason.startDate.toMillis()) {
-            this.isModalOpen = true;
-          } else {
-            if (this.currentUser.mySeasons && this.currentUser.mySeasons.length > 0) {
-              const MYS = this.currentUser.mySeasons.find((s) => s.id == CS.id);
-              if (MYS == undefined) {
-                this.currentUser.mySeasons.push({ id: CS.id, startDate: new Date().getTime() });
-              }
-            } else {
-              this.currentUser.mySeasons = [];
-              this.currentUser.mySeasons.push({ id: CS.id, startDate: new Date().getTime() });
-            }
-            this.authService.saveUserProfileInLocal(this.currentUser);
-            if (this.authService.isGuest(this.currentUser) == false) {
-              this.firebaseService.updateUser(this.currentUser.uid, { mySeasons: this.currentUser.mySeasons });
-            }
-            this.router.navigateByUrl('tabs/home/question-river');
-          }
-        }
-      } else {
-        this.router.navigateByUrl('tabs/home/how-to');
-      }
-    }
+    this.router.navigateByUrl('tabs/home/how-to');
   }
 
   goToGame() {
     /* if(this.appPlayerData) {
       this.appPlayerData.completedCampaignsIds.includes();
     } */
-   if(this.dataService.currentLifeProgress() >= 20) {
-    this.router.navigate(['tabs/home/game', this.chapterId, this.gameId]);
-   } else {
-    this.openModal();
-   }
-    
+    if (this.dataService.currentLifeProgress() >= 20) {
+      this.router.navigate(['tabs/home/game', this.chapterId, this.gameId]);
+    } else {
+      this.openModal();
+    }
+
   }
 
   async openModal(): Promise<any> {
@@ -276,10 +249,6 @@ export class HomePage {
   getFlag() {
     const code = this.currentUser ? this.currentUser.country_code : AppConstants.DEFAULT_COUNTRY_CODE;
     return this.dataService.getFlagUrl(code);
-  }
-
-  setOpen(x: boolean) {
-    this.isModalOpen = x;
   }
 
   async showPermissionDeniedAlert() {

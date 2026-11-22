@@ -101,7 +101,7 @@
         <div class="seasonModalInfo">
           <h4>The season has not started yet!</h4>
           <h4>The season starts on {{ currentSeason.startDate.toDate() | date }}</h4>
-          <ion-button mode="md" color="light" size="small" (click)="setOpen(false)">Close</ion-button>
+          <ion-button mode="md" color="light" size="small" (click)="isModalOpen = !isModalOpen">Close</ion-button>
         </div>
       </ion-content>
     </ng-template>

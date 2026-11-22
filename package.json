@@ -11,10 +11,11 @@
     "test": "ng test",
     "lint": "ng lint",
     "build:androidDebug": "ionic build && npx cap copy android && cd android && ./gradlew assembleDebug",
-    "build:androidRelease": "ionic build --prod && npx cap copy android && cd android && ./gradlew assembleRelease"
+    "build:androidRelease": "ionic build --prod && npx cap copy android && cd android && ./gradlew assembleRelease",
+    "cc": "ng g c shared/lives --standalone"
   },
   "private": true,
-  "dependencies": {
+  "dependencies": { 
     "@angular/animations": "^17.0.2",
     "@angular/cdk": "^17.0.2",
     "@angular/common": "^17.0.2",
@@ -26,7 +27,7 @@
     "@angular/platform-browser-dynamic": "^17.0.2",
     "@angular/router": "^17.0.2",
     "@capacitor-community/admob": "^6.2.0",
-    "@capacitor/android": "6.0.0",
+    "@capacitor/android": "^6.0.0",
     "@capacitor/app": "6.0.0",
     "@capacitor/camera": "^6.1.2",
     "@capacitor/core": "^6.0.0",
