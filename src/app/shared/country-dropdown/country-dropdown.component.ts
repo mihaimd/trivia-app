@@ -1,4 +1,11 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  inject,
+} from '@angular/core';
 import {
   IonAvatar,
   IonButton,
@@ -15,7 +22,7 @@ import {
   IonTitle,
   IonToolbar,
   ModalController,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { Flag } from 'src/app/interfaces/chapter-interface';
 import { AuthService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
@@ -25,7 +32,6 @@ import { AppConstants } from '../constants/app-constants';
   selector: 'app-country-dropdown',
   templateUrl: './country-dropdown.component.html',
   styleUrls: ['./country-dropdown.component.scss'],
-  standalone: true,
   imports: [
     IonButton,
     IonButtons,
@@ -40,40 +46,40 @@ import { AppConstants } from '../constants/app-constants';
     IonLabel,
     IonModal,
     IonAvatar,
-    IonRadio
+    IonRadio,
   ],
 })
 export class CountryDropdownComponent implements OnInit {
+  private dataService = inject(DataService);
+  private authService = inject(AuthService);
+  private firebaseService = inject(FirebaseService);
+  private modalCtrl = inject(ModalController);
+
   @Output() selectionChange = new EventEmitter<string>();
   currentUser: UserData | undefined;
   flags: Flag[] = [];
   selectedCountryCode: string = AppConstants.DEFAULT_COUNTRY_CODE;
   filteredFlags: Flag[] = [];
-  constructor(
-    private dataService: DataService,
-    private authService: AuthService,
-    private firebaseService: FirebaseService,
-    private modalCtrl: ModalController
-  ) {
+  constructor() {
     this.currentUser = this.authService.getUserProfileFromLocal();
-    if(this.currentUser) {      
-      this.selectedCountryCode = this.currentUser.country_code;    
+    if (this.currentUser) {
+      this.selectedCountryCode = this.currentUser.country_code;
     }
   }
 
   ngOnInit() {
     this.dataService.getAllFlags().subscribe({
       next: (flags) => {
-        if(flags) {
+        if (flags) {
           this.flags = flags;
           this.filteredFlags = [...this.flags];
         }
-      }
+      },
     });
   }
 
   confirmChanges() {
-    if(this.selectedCountryCode.length) {
+    if (this.selectedCountryCode.length) {
       this.modalCtrl.dismiss();
       this.selectionChange.emit(this.selectedCountryCode);
     }
@@ -110,16 +116,22 @@ export class CountryDropdownComponent implements OnInit {
     }
   }
 
-  checkboxChange(event: CustomEvent<{ checked: boolean; value: string }>, flag: Flag) {
+  checkboxChange(
+    event: CustomEvent<{ checked: boolean; value: string }>,
+    flag: Flag
+  ) {
     const { checked, value } = event.detail;
     if (checked) {
-      if(this.currentUser) {
+      if (this.currentUser) {
         this.selectedCountryCode = value;
         this.currentUser.country_code = value;
-        this.currentUser.country = flag.name;  
+        this.currentUser.country = flag.name;
         this.authService.saveUserProfileInLocal(this.currentUser);
-        if(this.authService.isGuest(this.currentUser)==false) {
-          this.firebaseService.updateUser(this.currentUser.uid, { country: this.currentUser.country, country_code: this.currentUser.country_code });
+        if (this.authService.isGuest(this.currentUser) == false) {
+          this.firebaseService.updateUser(this.currentUser.uid, {
+            country: this.currentUser.country,
+            country_code: this.currentUser.country_code,
+          });
         }
       }
     } else {

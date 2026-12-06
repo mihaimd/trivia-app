@@ -1,49 +1,75 @@
 <app-header></app-header>
 <ion-content [fullscreen]="true" class="center" class="fixed-bg">
-  <div class="row wrapper" *ngIf="chapterInfo!=undefined">
+  @if (chapterInfo!=undefined) {
+  <div class="row wrapper">
     <ion-grid>
       <ion-row text-align="center">
         <ion-col text-align="center">
-          <div style="display: flex; justify-content: center;">
+          <div style="display: flex; justify-content: center">
             <div class="dialogContents">
               <div class="content-title">
                 <div class="back-button" (click)="goToBack()"></div>
               </div>
               <div class="content-image">
-                <img [src]="chapterInfo.image">
+                <img [src]="chapterInfo.image" />
               </div>
               <div class="content-content">
-                <h1 class="ion-text-center text-dark" *ngIf="gameInfo && gameInfo.chapterName">{{ gameInfo.chapterName
-                  }}</h1>
-                <h2 class="ion-text-center text-dark" *ngIf="gameInfo && gameInfo.gameTitle">{{ gameInfo.gameTitle }}
+                @if (gameInfo && gameInfo.chapterName) {
+                <h1 class="ion-text-center text-dark">
+                  {{ gameInfo.chapterName }}
+                </h1>
+                } @if (gameInfo && gameInfo.gameTitle) {
+                <h2 class="ion-text-center text-dark">
+                  {{ gameInfo.gameTitle }}
                 </h2>
-                <div class="text-dark" *ngIf="gameInfo != undefined" [innerHTML]="gameInfo.gameContent"></div>
+                } @if (gameInfo != undefined) {
+                <div class="text-dark" [innerHTML]="gameInfo.gameContent"></div>
+                }
                 <!-- <app-choice [campaigns]="campaigns" [gameInfo]="gameInfo" (onSelectOption)="selectOption($event)"></app-choice> -->
-
                 <!--  -->
-                <div class="divider ion-margin-bottom" *ngIf="campaigns.length > 0"></div>
-                <div class="content-choice" *ngIf="campaigns != undefined && gameInfo != undefined">
-                  <div *ngFor="let campaign of campaigns; let i = index;" class="choice"
-                    id="{{gameInfo.gameId}}{{ campaign.id }}" [class.completed]="campaign.completed"
-                    (click)="selectOption(gameInfo.gameId, campaign.id)">
-                    <div class="bullet" [ngClass]="selectedCampaignId == campaign.id ? 'selected' : ''"></div>
+                @if (campaigns.length > 0) {
+                <div class="divider ion-margin-bottom"></div>
+                } @if (campaigns != undefined && gameInfo != undefined) {
+                <div class="content-choice">
+                  @for (campaign of campaigns; track campaign; let i = $index) {
+                  <div
+                    class="choice"
+                    id="{{gameInfo.gameId}}{{ campaign.id }}"
+                    [class.completed]="campaign.completed"
+                    (click)="selectOption(gameInfo.gameId, campaign.id)"
+                  >
+                    <div
+                      class="bullet"
+                      [ngClass]="selectedCampaignId == campaign.id ? 'selected' : ''"
+                    ></div>
                     <!-- <div class="bullet-text {{campaign.completed==false ? 'text-dark' : ''}}" id="bullet-text{{gameInfo.gameId}}{{ campaign.id }}">{{ campaign.title }}</div> -->
-                    <button class="{{campaign.completed==false ? 'blue' : 'grey'}} btn-choice"
+                    <button
+                      class="{{campaign.completed==false ? 'blue' : 'grey'}} btn-choice"
                       type="button"
-                      id="bullet-text{{gameInfo.gameId}}{{ campaign.id }}">
-                      <div class="button-text fs1-3rem">{{ campaign.title }}</div>
+                      id="bullet-text{{gameInfo.gameId}}{{ campaign.id }}"
+                    >
+                      <div class="button-text fs1-3rem">
+                        {{ campaign.title }}
+                      </div>
                     </button>
                   </div>
+                  }
                   <span class="back-button" [ngStyle]="arrowStyle"></span>
                 </div>
-                <div class="divider ion-margin-top" *ngIf="campaigns.length > 0"></div>
+                } @if (campaigns.length > 0) {
+                <div class="divider ion-margin-top"></div>
+                }
                 <!--  -->
                 <!--  -->
-
               </div>
               <div class="content-button" (click)="goToNextStep()">
-                <button [class.blue]="true" [class.gold]="isGameCompleted" type="button" [class.grey]="isDisabled"
-                  [disabled]="isDisabled">
+                <button
+                  [class.blue]="true"
+                  [class.gold]="isGameCompleted"
+                  type="button"
+                  [class.grey]="isDisabled"
+                  [disabled]="isDisabled"
+                >
                   <div class="button-text fs1-3rem">{{ buttonText }}</div>
                 </button>
               </div>
@@ -53,4 +79,5 @@
       </ion-row>
     </ion-grid>
   </div>
+  }
 </ion-content>

@@ -1,5 +1,5 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable, Signal, signal, WritableSignal, effect } from '@angular/core';
+import { Injectable, Signal, signal, WritableSignal, effect, inject } from '@angular/core';
 import { BehaviorSubject, map, Observable, ReplaySubject } from 'rxjs';
 import { AppPlayerData, AppSettingInterface, CampaignInterface, Chapter, CompletedCampaigns, CompletedRivers, CompletedRiversQuestions, CurrentCampaignPercentage, Flag, GameLevels, GamesInterface, PercentageWithStars, QuestionInterface } from '../interfaces/chapter-interface';
 import { Message } from '../interfaces/chapter-interface';
@@ -7,7 +7,7 @@ import { AppConstants } from '../shared/constants/app-constants';
 import { environment } from 'src/environments/environment';
 import { UserData } from './firebase.service';
 import { AuthService } from './auth.service';
-import { ModalController } from '@ionic/angular/standalone';
+import { ModalController } from '@ionic/angular';
 import { CountryDropdownComponent } from '../shared/country-dropdown/country-dropdown.component';
 import config from 'capacitor.config';
 import { Subject } from 'rxjs';
@@ -54,11 +54,11 @@ export class DataService {
   syncAppPlayerDataSubject = new BehaviorSubject<boolean>(false);
   syncAppPlayerCompletedRiverDataSubject = new BehaviorSubject<boolean>(false);
   private readonly flagsPath = '../../assets/flags/flags.json';
-  constructor(
-    private http: HttpClient,
-    private authService: AuthService,
-    private modalCtrl: ModalController
-  ) {
+  private http = inject(HttpClient);
+  private authService = inject(AuthService);
+  private modalCtrl = inject(ModalController);
+
+  constructor() {
     effect(() => {
       const progress = this.currentLifeProgress();
       localStorage.setItem('savedLifeProgress', progress.toString());

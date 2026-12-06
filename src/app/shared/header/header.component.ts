@@ -1,8 +1,24 @@
-import { Component, OnInit, inject, Input, effect, Signal, signal, WritableSignal, computed } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  inject,
+  Input,
+  effect,
+  Signal,
+  signal,
+  WritableSignal,
+  computed,
+} from '@angular/core';
 import { AuthService } from 'src/app/services/auth.service';
-import { IonHeader, IonToolbar, IonButtons, IonMenuButton, IonButton } from '@ionic/angular/standalone';
+import {
+  IonHeader,
+  IonToolbar,
+  IonButtons,
+  IonMenuButton,
+  IonButton,
+} from '@ionic/angular';
 import { Router } from '@angular/router';
-import { NgIf } from '@angular/common';
+
 import { DataService } from 'src/app/services/data.service';
 import { UserData } from 'src/app/services/firebase.service';
 
@@ -10,8 +26,7 @@ import { UserData } from 'src/app/services/firebase.service';
   selector: 'app-header',
   templateUrl: './header.component.html',
   styleUrls: ['./header.component.scss'],
-  standalone: true,
-  imports: [IonHeader, IonToolbar, IonButtons, IonMenuButton, IonButton, NgIf],
+  imports: [IonHeader, IonToolbar, IonButtons, IonMenuButton, IonButton],
 })
 export class HeaderComponent implements OnInit {
   @Input() menuButton: boolean = true;
@@ -40,7 +55,7 @@ export class HeaderComponent implements OnInit {
   //   })
   // }
 
-  ngOnInit() { }
+  ngOnInit() {}
 
   // shouldStartRegen = computed(() =>
   //   this.currentUser!.lives < 3 && this.dataService.counterEnded() === false
@@ -64,5 +79,4 @@ export class HeaderComponent implements OnInit {
   goToLives() {
     this.router.navigate(['tabs/lives']);
   }
-
 }

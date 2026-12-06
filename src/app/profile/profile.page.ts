@@ -1,8 +1,5 @@
-import {
-  Component,
-  OnInit,
-} from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 import {
   IonContent,
@@ -33,7 +30,7 @@ import {
   IonMenuButton,
   IonSpinner,
   MenuController,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
   createOutline,
@@ -51,7 +48,11 @@ import { User, UserCredential } from 'firebase/auth';
 import { FirebaseService, UserData } from '../services/firebase.service';
 import { DataService } from '../services/data.service';
 import { AppConstants } from '../shared/constants/app-constants';
-import { AppPlayerData, CompletedRivers, Flag } from '../interfaces/chapter-interface';
+import {
+  AppPlayerData,
+  CompletedRivers,
+  Flag,
+} from '../interfaces/chapter-interface';
 import { AvatarComponent } from '../shared/avatar/avatar.component';
 import { CountryDropdownComponent } from '../shared/country-dropdown/country-dropdown.component';
 import { Keyboard } from '@capacitor/keyboard';
@@ -62,13 +63,11 @@ import { Geolocation } from '@capacitor/geolocation';
   selector: 'app-profile',
   templateUrl: './profile.page.html',
   styleUrls: ['./profile.page.scss'],
-  standalone: true,
   imports: [
     IonContent,
     IonHeader,
     IonTitle,
     IonToolbar,
-    CommonModule,
     FormsModule,
     IonIcon,
     IonAvatar,
@@ -94,10 +93,17 @@ import { Geolocation } from '@capacitor/geolocation';
     IonMenuButton,
     AvatarComponent,
     CountryDropdownComponent,
-    IonSpinner
+    IonSpinner,
   ],
 })
 export class ProfilePage implements OnInit {
+  authService = inject(AuthService);
+  private firebaseService = inject(FirebaseService);
+  dataService = inject(DataService);
+  private menuCtrl = inject(MenuController);
+  private router = inject(Router);
+  private alertController = inject(AlertController);
+
   spinner: string | null;
   country: string = AppConstants.DEFAULT_COUNTRY;
   country_code: string = AppConstants.DEFAULT_COUNTRY_CODE;
@@ -107,29 +113,31 @@ export class ProfilePage implements OnInit {
   public flags: Flag[] = [];
   public CRQ: CompletedRivers;
   public CCQ: AppPlayerData;
-  constructor(
-    public authService: AuthService,
-    private firebaseService: FirebaseService,
-    public dataService: DataService,
-    private menuCtrl: MenuController,
-    private router: Router,
-    private alertController: AlertController,
-  ) {
+  constructor() {
     addIcons({
-      createOutline, home, personCircle, sendOutline, eye, cameraOutline, logoGoogle, logoFacebook
+      createOutline,
+      home,
+      personCircle,
+      sendOutline,
+      eye,
+      cameraOutline,
+      logoGoogle,
+      logoFacebook,
     });
     this.spinner = null;
     this.currentUser = this.authService.getUserProfileFromLocal();
     if (this.currentUser) {
       // this.currentUser.photoURL = this.dataService.getAvatarUrl(this.currentUser.photoURL);
-      this.currentUser.level = this.dataService.getLevel(this.currentUser.exp || 0).level;
+      this.currentUser.level = this.dataService.getLevel(
+        this.currentUser.exp || 0
+      ).level;
     }
     this.avatarsList = this.dataService.getAvatars();
     this.CRQ = this.dataService.getCompletedRiverQuestionsFromLocal();
     this.CCQ = this.dataService.getAppPlayerDataFromLocal();
   }
 
-  ngOnInit() { }
+  ngOnInit() {}
   ionViewWillEnter() {
     this.currentUser = this.authService.getUserProfileFromLocal();
     this.CRQ = this.dataService.getCompletedRiverQuestionsFromLocal();
@@ -142,7 +150,9 @@ export class ProfilePage implements OnInit {
         if (this.authService.isGuest(this.currentUser)) {
           this.authService.saveUserProfileInLocal(this.currentUser);
         } else {
-          this.firebaseService.updateUser(this.currentUser.uid, { displayName: this.currentUser.displayName });
+          this.firebaseService.updateUser(this.currentUser.uid, {
+            displayName: this.currentUser.displayName,
+          });
         }
       }
       Keyboard.hide();
@@ -155,11 +165,16 @@ export class ProfilePage implements OnInit {
     if (this.currentUser) {
       const selectedCountry = this.currentUser.country_code;
       const flag = this.flags.find((flag) => flag.code == selectedCountry);
-      if (flag) { this.currentUser.country = flag.name; }
+      if (flag) {
+        this.currentUser.country = flag.name;
+      }
       if (this.authService.isGuest(this.currentUser)) {
         this.authService.saveUserProfileInLocal(this.currentUser);
       } else {
-        this.firebaseService.updateUser(this.currentUser.uid, { country: this.currentUser.country, country_code: this.currentUser.country_code });
+        this.firebaseService.updateUser(this.currentUser.uid, {
+          country: this.currentUser.country,
+          country_code: this.currentUser.country_code,
+        });
       }
     }
   }
@@ -168,13 +183,17 @@ export class ProfilePage implements OnInit {
       this.currentUser.photoURL = this.dataService.getAvatarUrl(avatarName);
       this.authService.saveUserProfileInLocal(this.currentUser);
       if (this.authService.isGuest(this.currentUser) == false) {
-        this.firebaseService.updateUser(this.currentUser.uid, { photoURL: avatarName });
+        this.firebaseService.updateUser(this.currentUser.uid, {
+          photoURL: avatarName,
+        });
       }
     }
   }
 
   getFlag() {
-    const code = this.currentUser ? this.currentUser.country_code : AppConstants.DEFAULT_COUNTRY_CODE;
+    const code = this.currentUser
+      ? this.currentUser.country_code
+      : AppConstants.DEFAULT_COUNTRY_CODE;
     return this.dataService.getFlagUrl(code);
   }
 
@@ -183,21 +202,21 @@ export class ProfilePage implements OnInit {
     this.spinner = 'Google';
     await this.askUserToLocationPermission();
     // if (this.country && this.country_code) {
-      if (Capacitor.isNativePlatform()) {
-        const result = await this.authService.signInWithCredentialNative();
-        const { user } = result;
-        if (user) {
-          this.makeDataForUsersCollection(result);
-        } else {
-          this.spinner = null;
-        }
+    if (Capacitor.isNativePlatform()) {
+      const result = await this.authService.signInWithCredentialNative();
+      const { user } = result;
+      if (user) {
+        this.makeDataForUsersCollection(result);
       } else {
-        this.handleSignInWithGoogleWeb();
+        this.spinner = null;
       }
+    } else {
+      this.handleSignInWithGoogleWeb();
+    }
     // } else {
-      // Handle the case where country or country_code is not available
+    // Handle the case where country or country_code is not available
     //   this.spinner = null;
-      this.authService.isUserLogout.next(false);
+    this.authService.isUserLogout.next(false);
     // }
   }
   async signInWithFacebook() {
@@ -253,7 +272,6 @@ export class ProfilePage implements OnInit {
         },
         error: (err) => console.error('Location API error:', err),
       });
-
     } catch (error) {
       console.error('Error getting location:', error);
       await this.showPermissionDeniedAlert();
@@ -262,7 +280,8 @@ export class ProfilePage implements OnInit {
   async showPermissionDeniedAlert() {
     const alert = await this.alertController.create({
       header: 'Location Permission Denied',
-      message: 'In order to proceed, please enable location access in your device settings.',
+      message:
+        'In order to proceed, please enable location access in your device settings.',
       buttons: ['OK'],
     });
     await alert.present();
@@ -271,7 +290,8 @@ export class ProfilePage implements OnInit {
   async showLocationErrorAlert() {
     const alert = await this.alertController.create({
       header: 'Location Error',
-      message: 'We could not retrieve your location. Please check your location settings and try again.',
+      message:
+        'We could not retrieve your location. Please check your location settings and try again.',
       buttons: ['OK'],
     });
     await alert.present();
@@ -293,19 +313,24 @@ export class ProfilePage implements OnInit {
           this.authService.isUserLogout.next(false);
           this.goToHome(userDataFromFirebase, true);
         } else {
-          await this.firebaseService.createUser(userData).then(async ()=>{
+          await this.firebaseService.createUser(userData).then(async () => {
             if (this.CRQ.questionIds.length > 0) {
-              await this.firebaseService.setCompletedRiversByUid(userData.uid, this.CRQ);
+              await this.firebaseService.setCompletedRiversByUid(
+                userData.uid,
+                this.CRQ
+              );
             }
-            if(this.CCQ.completedCampaigns.length>0) {
+            if (this.CCQ.completedCampaigns.length > 0) {
               this.CCQ.completedCampaigns.forEach(async (value, index) => {
-                this.firebaseService.updateCompletedCampaignsByUid(userData.uid, value).then(()=>{
-                  if(index == this.CCQ.completedCampaigns.length-1) {
-                    this.authService.saveUserProfileInLocal(userData);
-                    this.authService.isUserLogout.next(false);
-                    this.goToHome(userData, false);
-                  }
-                });
+                this.firebaseService
+                  .updateCompletedCampaignsByUid(userData.uid, value)
+                  .then(() => {
+                    if (index == this.CCQ.completedCampaigns.length - 1) {
+                      this.authService.saveUserProfileInLocal(userData);
+                      this.authService.isUserLogout.next(false);
+                      this.goToHome(userData, false);
+                    }
+                  });
               });
             } else {
               this.authService.saveUserProfileInLocal(userData);
@@ -314,10 +339,11 @@ export class ProfilePage implements OnInit {
             }
           });
         }
-      }, error: (err: any) => {
+      },
+      error: (err: any) => {
         this.authService.isUserLogout.next(false);
         console.error('ERROR_FROM_FB_GET_USER_COL', err);
-      }
+      },
     });
   }
   handleSignInWithGoogleWeb() {
@@ -342,9 +368,9 @@ export class ProfilePage implements OnInit {
       if (canSync && !this.authService.isGuest(userData)) {
         const [ccDone, crDone] = await Promise.all([
           this.syncCC(),
-          this.syncCRQ()
+          this.syncCRQ(),
         ]);
-        console.log("Sync completed:", ccDone, crDone);
+        console.log('Sync completed:', ccDone, crDone);
       }
 
       this.menuCtrl.enable(true);
@@ -353,31 +379,38 @@ export class ProfilePage implements OnInit {
       this.authService.isUserLogout.next(false);
 
       this.router.navigate(['tabs/home'], { replaceUrl: true });
-
     } catch (err) {
-      console.error("Error syncing data:", err);
+      console.error('Error syncing data:', err);
       this.spinner = null;
     }
   }
 
   syncCC(): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      const SUB_CC = this.firebaseService.getCompletedCampaignsByCurrentUser().subscribe({
-        next: (userData) => {
-          SUB_CC.unsubscribe();
-          if (userData[0]?.completedCampaigns) {
-            var completedCampaignsIds: number[] = [];
-            userData[0]?.completedCampaigns.forEach((cc) => { completedCampaignsIds.push(cc.id); });
-            this.dataService.saveAppPlayerDataInLocal({ completedCampaigns: userData[0]?.completedCampaigns, completedCampaignsIds });
-            resolve(true);
-          } else {
-            resolve(true);
-          }
-        }, error: (err: any) => {
-          SUB_CC.unsubscribe();
-          reject(false);
-        }
-      });
+      const SUB_CC = this.firebaseService
+        .getCompletedCampaignsByCurrentUser()
+        .subscribe({
+          next: (userData) => {
+            SUB_CC.unsubscribe();
+            if (userData[0]?.completedCampaigns) {
+              var completedCampaignsIds: number[] = [];
+              userData[0]?.completedCampaigns.forEach((cc) => {
+                completedCampaignsIds.push(cc.id);
+              });
+              this.dataService.saveAppPlayerDataInLocal({
+                completedCampaigns: userData[0]?.completedCampaigns,
+                completedCampaignsIds,
+              });
+              resolve(true);
+            } else {
+              resolve(true);
+            }
+          },
+          error: (err: any) => {
+            SUB_CC.unsubscribe();
+            reject(false);
+          },
+        });
     });
   }
 
@@ -387,16 +420,20 @@ export class ProfilePage implements OnInit {
         next: (completedRivers) => {
           SUB_CR.unsubscribe();
           if (completedRivers) {
-            this.dataService.setCompletedRiverQuestionsIdsInLocal(completedRivers.questionIds, completedRivers.questions);
+            this.dataService.setCompletedRiverQuestionsIdsInLocal(
+              completedRivers.questionIds,
+              completedRivers.questions
+            );
             resolve(true);
           } else {
             resolve(true);
           }
-        }, error: (err: any) => {
+        },
+        error: (err: any) => {
           SUB_CR.unsubscribe();
           console.error('ERROR_IN_FETCH_CRQ_FR_FB::', err);
           reject(false);
-        }
+        },
       });
     });
   }

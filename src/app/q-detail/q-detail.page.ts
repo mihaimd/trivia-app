@@ -1,5 +1,5 @@
 import { Component, inject, OnDestroy, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import {
   IonContent,
@@ -17,7 +17,7 @@ import {
   IonButton,
   AlertController,
   Platform,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { AnswersComponent } from '../shared/answers/answers.component';
 import { DataService } from '../services/data.service';
 import { addIcons } from 'ionicons';
@@ -46,13 +46,11 @@ import { User } from 'firebase/auth';
   selector: 'app-q-detail',
   templateUrl: './q-detail.page.html',
   styleUrls: ['./q-detail.page.scss'],
-  standalone: true,
   imports: [
     IonContent,
     IonHeader,
     IonTitle,
     IonToolbar,
-    CommonModule,
     FormsModule,
     IonCard,
     IonCardTitle,
@@ -72,6 +70,7 @@ export class QDetailPage implements OnInit, OnDestroy {
   private authService = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private sound = inject(SoundService);
   isCorrect: boolean = false;
   private lastQuestion: boolean = false;
   private chapterId: number = 0;
@@ -87,9 +86,7 @@ export class QDetailPage implements OnInit, OnDestroy {
   private intervalId: any | undefined;
   public initTime: number = 0;
   public totalTime: number = 20;
-  constructor(
-    private sound: SoundService
-  ) {
+  constructor() {
     addIcons({
       home,
       personCircle,
@@ -108,7 +105,11 @@ export class QDetailPage implements OnInit, OnDestroy {
       this.dataService.stopCounter();
     }
 
-    if (this.currentUser && this.currentUser.infiniteHealthUntil && this.currentUser.infiniteHealthUntil < new Date().getTime()) {
+    if (
+      this.currentUser &&
+      this.currentUser.infiniteHealthUntil &&
+      this.currentUser.infiniteHealthUntil < new Date().getTime()
+    ) {
       this.currentUser.infiniteHealthUntil = 0;
       this.authService.saveUserProfileInLocal(this.currentUser);
     }
@@ -175,13 +176,29 @@ export class QDetailPage implements OnInit, OnDestroy {
       // this.location.back();
       if (this.isRiverQuestion) {
         this.saveRiverQuestionState('', 0, 0);
-        this.router.navigate(['tabs/home/question-river'], { replaceUrl: true });
+        this.router.navigate(['tabs/home/question-river'], {
+          replaceUrl: true,
+        });
       } else {
         const visitedQuestions = JSON.parse(
           localStorage.getItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS) || '[]'
         );
-        this.lastQuestion = (await this.dataService.getQuestionsByCampaignIdFromJsonFile(this.campaignId)).filter((q) => !visitedQuestions.includes(q.id)).length == 0;
-        this.router.navigate(['tabs/home/campain0', this.chapterId, this.gameId, this.campaignId, `${this.lastQuestion}`], { replaceUrl: true });
+        this.lastQuestion =
+          (
+            await this.dataService.getQuestionsByCampaignIdFromJsonFile(
+              this.campaignId
+            )
+          ).filter((q) => !visitedQuestions.includes(q.id)).length == 0;
+        this.router.navigate(
+          [
+            'tabs/home/campain0',
+            this.chapterId,
+            this.gameId,
+            this.campaignId,
+            `${this.lastQuestion}`,
+          ],
+          { replaceUrl: true }
+        );
       }
     }
   }
@@ -191,9 +208,13 @@ export class QDetailPage implements OnInit, OnDestroy {
     this.sound.stop('timer');
     if (this.isCorrect) {
       if (this.isRiverQuestion) {
-        if (this.currentUser) { this.currentUser.timeBonus = this.currentUser.timeBonus + left; }
+        if (this.currentUser) {
+          this.currentUser.timeBonus = this.currentUser.timeBonus + left;
+        }
       } else {
-        this.dataService.timeBonus.update((current: number) => current + (Math.ceil(left * 0.2)));
+        this.dataService.timeBonus.update(
+          (current: number) => current + Math.ceil(left * 0.2)
+        );
       }
     }
   }
@@ -249,7 +270,9 @@ export class QDetailPage implements OnInit, OnDestroy {
       if (pts) {
         if (this.currentUser && !this.currentUser.infiniteHealthUntil) {
           setTimeout(() => {
-            this.dataService.currentLifeProgress.update((current: number) => current - pts);
+            this.dataService.currentLifeProgress.update(
+              (current: number) => current - pts
+            );
           }, 2000); // do nothing
         }
       }
@@ -259,11 +282,15 @@ export class QDetailPage implements OnInit, OnDestroy {
       this.sound.stop('timer');
       if (this.currentUser) {
         if (this.isRiverQuestion) {
-          this.saveRiverQuestionState(option.label, pts, (this.totalTime - this.initTime));
+          this.saveRiverQuestionState(
+            option.label,
+            pts,
+            this.totalTime - this.initTime
+          );
         } else {
           const visitedQuestions = JSON.parse(
             localStorage.getItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS) ||
-            '[]'
+              '[]'
           );
           this.lastQuestion =
             (
@@ -286,7 +313,11 @@ export class QDetailPage implements OnInit, OnDestroy {
     }, 1300);
   }
 
-  saveRiverQuestionState(answer: string, pts: number | undefined, timeLeft: number = 0) {
+  saveRiverQuestionState(
+    answer: string,
+    pts: number | undefined,
+    timeLeft: number = 0
+  ) {
     if (this.currentUser) {
       const completedRiversQuestions: CompletedRiversQuestions = {
         questionId: this.questionId,
@@ -294,7 +325,8 @@ export class QDetailPage implements OnInit, OnDestroy {
         pts: pts || 0,
         datetime: new Date().getTime(),
         correct: this.isCorrect,
-        timeBonus: this.isCorrect && this.checkTryAgainType() === 'none' ? timeLeft : 0,
+        timeBonus:
+          this.isCorrect && this.checkTryAgainType() === 'none' ? timeLeft : 0,
         tryAgainAd: this.checkTryAgainType() === 'ad' ? true : false,
         tryAgainGold: this.checkTryAgainType() === 'gold' ? true : false,
       };
@@ -304,14 +336,25 @@ export class QDetailPage implements OnInit, OnDestroy {
         [completedRiversQuestions]
       );
       if (this.isCorrect) {
-        this.currentUser.exp = this.currentUser.exp + completedRiversQuestions.pts;
+        this.currentUser.exp =
+          this.currentUser.exp + completedRiversQuestions.pts;
       }
       this.authService.saveUserProfileInLocal(this.currentUser);
       if (!this.authService.isGuest(this.currentUser)) {
-        const completedRivers = this.dataService.getCompletedRiverQuestionsFromLocal();
+        const completedRivers =
+          this.dataService.getCompletedRiverQuestionsFromLocal();
         const uid = this.currentUser.uid;
-        this.firebaseService.updateUser(uid, this.currentUser).then(() => { }).catch((reason: any) => { console.error('FAILD_TO_UPDATE_USERS_INFO::', reason); });
-        this.firebaseService.setCompletedRiversByUid(uid, completedRivers).catch((reason: any) => { console.error('FAILD_TO_UPDATE_COMPLETED_RIVERS::', reason); });
+        this.firebaseService
+          .updateUser(uid, this.currentUser)
+          .then(() => {})
+          .catch((reason: any) => {
+            console.error('FAILD_TO_UPDATE_USERS_INFO::', reason);
+          });
+        this.firebaseService
+          .setCompletedRiversByUid(uid, completedRivers)
+          .catch((reason: any) => {
+            console.error('FAILD_TO_UPDATE_COMPLETED_RIVERS::', reason);
+          });
       }
       this.router.navigate(['tabs/home/question-river'], {
         replaceUrl: true,
@@ -319,5 +362,7 @@ export class QDetailPage implements OnInit, OnDestroy {
     }
   }
 
-  ngOnDestroy() { localStorage.removeItem(AppConstants.LK_TIMER_IS_PLAYING); }
+  ngOnDestroy() {
+    localStorage.removeItem(AppConstants.LK_TIMER_IS_PLAYING);
+  }
 }

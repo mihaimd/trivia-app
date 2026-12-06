@@ -1,12 +1,15 @@
-import { Directive, ElementRef, Renderer2, HostBinding, HostListener } from '@angular/core';
+import { Directive, ElementRef, Renderer2, HostBinding, HostListener, inject } from '@angular/core';
 
 @Directive({
   selector: '[appGlow]',
   standalone: true
 })
 export class GlowDirective {
+  private elem = inject(ElementRef);
+  private renderer = inject(Renderer2);
+
   @HostListener('cdkDropListEntered', ['$event'])
-  onDragOver(event: DragEvent) {
+  onDragOver(event: Event) {
   event.preventDefault();
   event.stopPropagation();
   this.shaking = true;  
@@ -29,13 +32,6 @@ export class GlowDirective {
   @HostBinding('class.shake')
   shaking: boolean = false;
 
-  constructor(elem: ElementRef, renderer: Renderer2) {
+  constructor() {
    }
-
-
-
-
-
-
-
 }

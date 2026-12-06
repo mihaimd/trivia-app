@@ -1,7 +1,25 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
-import { AlertController, IonAvatar, IonBadge, IonButton, IonChip, IonCol, IonContent, IonGrid, IonHeader, IonItem, IonLabel, IonList, IonRow, IonSpinner, IonTitle, IonToolbar, Platform } from '@ionic/angular/standalone';
+import {
+  AlertController,
+  IonAvatar,
+  IonBadge,
+  IonButton,
+  IonChip,
+  IonCol,
+  IonContent,
+  IonGrid,
+  IonHeader,
+  IonItem,
+  IonLabel,
+  IonList,
+  IonRow,
+  IonSpinner,
+  IonTitle,
+  IonToolbar,
+  Platform,
+} from '@ionic/angular';
 import { CoinsBundle } from '../interfaces/chapter-interface';
 import { AuthService } from '../services/auth.service';
 import { FirebaseService, UserData } from '../services/firebase.service';
@@ -16,30 +34,40 @@ declare var CdvPurchase: any;
   selector: 'app-gold-coins',
   templateUrl: './gold-coins.page.html',
   styleUrls: ['./gold-coins.page.scss'],
-  standalone: true,
   imports: [
-    IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonList, IonItem, IonLabel, IonButton, IonBadge,
-    IonGrid, IonRow, IonCol, IonChip, IonAvatar, IonSpinner
+    IonContent,
+    IonHeader,
+    IonTitle,
+    IonToolbar,
+    FormsModule,
+    IonList,
+    IonItem,
+    IonLabel,
+    IonButton,
+    IonBadge,
+    IonGrid,
+    IonRow,
+    IonCol,
+    IonChip,
+    IonAvatar,
+    IonSpinner,
   ],
   providers: [],
 })
-
-
 export class GoldCoinsPage implements OnInit {
+  private plt = inject(Platform);
+  private alertCtrl = inject(AlertController);
+  private authService = inject(AuthService);
+  private firebaseService = inject(FirebaseService);
+  private dataService = inject(DataService);
+  private router = inject(Router);
+  private productService = inject(ProductService);
+
   productBundles: CoinsBundle[] = [];
   currentUser: UserData | undefined;
   selectedProductId: string = '';
-  constructor(
-    private plt: Platform,
-    private alertCtrl: AlertController,
-    private authService: AuthService,
-    private firebaseService: FirebaseService,
-    private dataService: DataService,
-    private router: Router,
-    private productService: ProductService,
-  ) { }
 
-  ngOnInit() { }
+  ngOnInit() {}
 
   async ionViewWillEnter() {
     this.currentUser = this.authService.getUserProfileFromLocal();
@@ -65,9 +93,12 @@ export class GoldCoinsPage implements OnInit {
   }
 
   async buy(p: CoinsBundle) {
-    if(this.currentUser) {
-      if(this.authService.isGuest(this.currentUser)) {
-        this.showAlertForLogin('Alert', 'Please login to continue buy gold coin');
+    if (this.currentUser) {
+      if (this.authService.isGuest(this.currentUser)) {
+        this.showAlertForLogin(
+          'Alert',
+          'Please login to continue buy gold coin'
+        );
         return;
       }
     }
@@ -77,13 +108,14 @@ export class GoldCoinsPage implements OnInit {
       console.log('Product not found');
       return;
     }
-    product.getOffer()?.order()
+    product
+      .getOffer()
+      ?.order()
       .then((error: any) => {
         if (error) {
           if (error.code === CdvPurchase.ErrorCode.PAYMENT_CANCELLED) {
             console.log('Payment cancelled by user');
-          }
-          else {
+          } else {
             console.log('Failed to subscribe:', error);
           }
         }
@@ -91,9 +123,9 @@ export class GoldCoinsPage implements OnInit {
   }
 
   async showAlertForLogin(header: string, message: string) {
-    const alert = await this.alertCtrl.create({ 
-      header, 
-      message, 
+    const alert = await this.alertCtrl.create({
+      header,
+      message,
       buttons: [
         {
           text: 'OK',
@@ -102,7 +134,7 @@ export class GoldCoinsPage implements OnInit {
             this.router.navigate([`tabs/profile`]);
           },
         },
-      ]
+      ],
     });
     await alert.present();
   }
