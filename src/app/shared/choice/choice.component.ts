@@ -8,6 +8,7 @@ import {
   Output,
   EventEmitter,
   OnDestroy,
+  inject,
 } from '@angular/core';
 import { IonCol, IonRow } from '@ionic/angular';
 import { AppPlayerData, Campaign, CampaignInterface, GamesInterface } from 'src/app/interfaces/chapter-interface';
@@ -30,9 +31,9 @@ export class ChoiceComponent implements OnInit {
   @Input() campaigns: CampaignInterface[]=[];
   @Input() gameInfo: GamesInterface|undefined;
   @Output() onSelectOption = new EventEmitter<number>();
+  public dataService = inject(DataService);
 
-
-  constructor(public dataService: DataService) {
+  constructor() {
     // const appPlayerData: AppPlayerData = this.dataService.getAppPlayerDataFromLocal();
     // if(this.campaigns!=undefined){
     //   this.campaigns.map((ci)=>{

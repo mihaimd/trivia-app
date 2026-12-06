@@ -5,6 +5,7 @@ import {
   SimpleChange,
   SimpleChanges,
   ViewChild,
+  inject,
 } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
@@ -90,6 +91,11 @@ import {
   ],
 })
 export class ScoreBoardPage implements OnInit {
+  menuCtr = inject(MenuController);
+  firebaseService = inject(FirebaseService);
+  authService = inject(AuthService);
+  dataService = inject(DataService);
+
   showSpinner: boolean = true;
   selectedSegment: SegmentValue = 'all';
   players: UserData[] = [];
@@ -106,12 +112,7 @@ export class ScoreBoardPage implements OnInit {
   isLoadingMore: boolean = false;
 
   @ViewChild(IonContent) content!: IonContent;
-  constructor(
-    public menuCtr: MenuController,
-    public firebaseService: FirebaseService,
-    public authService: AuthService,
-    public dataService: DataService
-  ) {
+  constructor() {
     addIcons({ menuOutline, globeOutline, locationOutline });
   }
 

@@ -72,6 +72,7 @@ import {
 export class Game0Page {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private dataService = inject(DataService);
   private nextStep: number = 1;
   public isDisabled: boolean = true;
   public buttonText: string = 'Play';
@@ -83,7 +84,7 @@ export class Game0Page {
   public gameInfo: GamesInterface | undefined;
   public campaigns: CampaignInterface[] = [];
   public appPlayerData: AppPlayerData;
-  constructor(private dataService: DataService) {
+  constructor() {
     addIcons({ createOutline, home, personCircle });
     this.appPlayerData = this.dataService.getAppPlayerDataFromLocal();
     this.ionViewWillEnter();

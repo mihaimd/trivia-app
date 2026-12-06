@@ -1,4 +1,4 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, ViewChild, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import {
@@ -52,7 +52,10 @@ import { SoundService } from '../services/sound.service';
   ],
 })
 export class TabsPage implements OnInit {
-  constructor(private router: Router, private sound: SoundService) {
+  private router = inject(Router);
+  private sound = inject(SoundService);
+
+  constructor() {
     addIcons({
       home,
       homeOutline,

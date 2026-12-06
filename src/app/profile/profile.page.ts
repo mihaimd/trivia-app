@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import {
@@ -97,6 +97,13 @@ import { Geolocation } from '@capacitor/geolocation';
   ],
 })
 export class ProfilePage implements OnInit {
+  authService = inject(AuthService);
+  private firebaseService = inject(FirebaseService);
+  dataService = inject(DataService);
+  private menuCtrl = inject(MenuController);
+  private router = inject(Router);
+  private alertController = inject(AlertController);
+
   spinner: string | null;
   country: string = AppConstants.DEFAULT_COUNTRY;
   country_code: string = AppConstants.DEFAULT_COUNTRY_CODE;
@@ -106,14 +113,7 @@ export class ProfilePage implements OnInit {
   public flags: Flag[] = [];
   public CRQ: CompletedRivers;
   public CCQ: AppPlayerData;
-  constructor(
-    public authService: AuthService,
-    private firebaseService: FirebaseService,
-    public dataService: DataService,
-    private menuCtrl: MenuController,
-    private router: Router,
-    private alertController: AlertController
-  ) {
+  constructor() {
     addIcons({
       createOutline,
       home,

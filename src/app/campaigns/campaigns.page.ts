@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import {
@@ -51,13 +51,13 @@ export class CampaignsPage implements OnInit {
   completedCampaigns: CompletedCampaigns[] = [];
   showSpinner: boolean = true;
   currentUser: UserData | undefined;
-  constructor(
-    public dataService: DataService,
-    private authService: AuthService,
-    private firebaseService: FirebaseService,
-    private router: Router,
-    private alertCtrl: AlertController
-  ) {
+  public dataService = inject(DataService);
+  private authService = inject(AuthService);
+  private firebaseService = inject(FirebaseService);
+  private router = inject(Router);
+  private alertCtrl = inject(AlertController);
+
+  constructor() {
     addIcons({ star, starHalf, listCircle });
     this.currentUser = this.authService.getUserProfileFromLocal();
   }

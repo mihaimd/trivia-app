@@ -1,5 +1,5 @@
 // src/app/services/auth.service.ts
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Auth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, user, GoogleAuthProvider, signInWithPopup, signInWithCredential } from '@angular/fire/auth';
 import { AlertController, ModalController } from '@ionic/angular';
 import { FacebookAuthProvider, User, UserCredential } from 'firebase/auth';
@@ -20,13 +20,11 @@ export class AuthService {
   user$: Observable<User | null>;
   guestUserSubject = new BehaviorSubject<UserData | null>(null);
   isUserLogout = new BehaviorSubject<boolean>(false);
+  private auth = inject(Auth);
+  private alertController = inject(AlertController);
+  private http = inject(HttpClient);
 
-
-  constructor(
-    private auth: Auth,
-    private alertController: AlertController,
-    private http: HttpClient
-  ) {
+  constructor() {
     // user() returns an observable of the Firebase user state
     this.user$ = user(this.auth);
   }

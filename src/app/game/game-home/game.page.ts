@@ -73,6 +73,7 @@ export class GamePage implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private location = inject(Location);
+  public dataService = inject(DataService);
   public selectedCampaignId: number = 0;
   public isGameCompleted: boolean = false;
   public chapterId: number = 1;
@@ -83,7 +84,7 @@ export class GamePage implements OnInit {
   public isDisabled: boolean = true;
   public buttonText: string = 'Next';
 
-  constructor(public dataService: DataService) {
+  constructor() {
     addIcons({ createOutline, home, personCircle });
   }
 

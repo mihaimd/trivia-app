@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import {
@@ -55,18 +55,17 @@ declare var CdvPurchase: any;
   providers: [],
 })
 export class GoldCoinsPage implements OnInit {
+  private plt = inject(Platform);
+  private alertCtrl = inject(AlertController);
+  private authService = inject(AuthService);
+  private firebaseService = inject(FirebaseService);
+  private dataService = inject(DataService);
+  private router = inject(Router);
+  private productService = inject(ProductService);
+
   productBundles: CoinsBundle[] = [];
   currentUser: UserData | undefined;
   selectedProductId: string = '';
-  constructor(
-    private plt: Platform,
-    private alertCtrl: AlertController,
-    private authService: AuthService,
-    private firebaseService: FirebaseService,
-    private dataService: DataService,
-    private router: Router,
-    private productService: ProductService
-  ) {}
 
   ngOnInit() {}
 

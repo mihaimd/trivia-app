@@ -1,4 +1,4 @@
-import { Component, NgZone } from '@angular/core';
+import { Component, NgZone, inject } from '@angular/core';
 import {
   AlertController,
   IonApp,
@@ -62,18 +62,18 @@ export class AppComponent {
   country_code: string = AppConstants.DEFAULT_COUNTRY_CODE;
   player: UserData | undefined;
   CAN_SYNC: boolean = true;
-  constructor(
-    private dataService: DataService,
-    private platform: Platform,
-    private firebaseService: FirebaseService,
-    private authService: AuthService,
-    private settings: SettingsService,
-    private router: Router,
-    private sound: SoundService,
-    private productService: ProductService,
-    private alertCtrl: AlertController,
-    private ngZone: NgZone
-  ) {
+  private dataService = inject(DataService);
+  private platform = inject(Platform);
+  private firebaseService = inject(FirebaseService);
+  private authService = inject(AuthService);
+  private settings = inject(SettingsService);
+  private router = inject(Router);
+  private sound = inject(SoundService);
+  private productService = inject(ProductService);
+  private alertCtrl = inject(AlertController);
+  private ngZone = inject(NgZone);
+
+  constructor() {
     addIcons({ closeOutline, powerOutline });
     this.player = this.authService.getUserProfileFromLocal();
     this.authService.isUserLogout.subscribe({

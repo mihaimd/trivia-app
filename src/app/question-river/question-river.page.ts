@@ -98,6 +98,7 @@ export class QuestionRiverPage implements OnInit, OnDestroy {
   private authService = inject(AuthService);
   private firebaseService = inject(FirebaseService);
   readonly router = inject(Router);
+  private alertController = inject(AlertController);
   private date = new Date();
   public formattedDate = '';
   public dailyQuestions: QuestionInterface[] = [];
@@ -112,7 +113,7 @@ export class QuestionRiverPage implements OnInit, OnDestroy {
   dismissedListener!: PluginListenerHandle;
   failedListener!: PluginListenerHandle;
 
-  constructor(private alertController: AlertController) {
+  constructor() {
     addIcons({
       home,
       personCircle,

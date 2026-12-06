@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import {
@@ -47,17 +47,17 @@ import { Geolocation } from '@capacitor/geolocation';
   ],
 })
 export class SignupPage implements OnInit {
+  private authService = inject(AuthService);
+  private dataService = inject(DataService);
+  private firebaseService = inject(FirebaseService);
+  private router = inject(Router);
+  private alertController = inject(AlertController);
+  private menuCtrl = inject(MenuController);
+
   country: string = AppConstants.DEFAULT_COUNTRY;
   country_code: string = AppConstants.DEFAULT_COUNTRY_CODE;
   spinner: string | null;
-  constructor(
-    private authService: AuthService,
-    private dataService: DataService,
-    private firebaseService: FirebaseService,
-    private router: Router,
-    private alertController: AlertController,
-    private menuCtrl: MenuController
-  ) {
+  constructor() {
     addIcons({ logoGoogle, logoFacebook });
     this.spinner = null;
   }

@@ -70,6 +70,7 @@ export class QDetailPage implements OnInit, OnDestroy {
   private authService = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  private sound = inject(SoundService);
   isCorrect: boolean = false;
   private lastQuestion: boolean = false;
   private chapterId: number = 0;
@@ -85,7 +86,7 @@ export class QDetailPage implements OnInit, OnDestroy {
   private intervalId: any | undefined;
   public initTime: number = 0;
   public totalTime: number = 20;
-  constructor(private sound: SoundService) {
+  constructor() {
     addIcons({
       home,
       personCircle,

@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, Input, inject } from '@angular/core';
 import { ModalController } from '@ionic/angular';
 import { IonHeader, IonToolbar, IonTitle, IonButton, IonButtons, IonContent } from '@ionic/angular';
 import { Router } from '@angular/router';
@@ -14,8 +14,10 @@ import {  HeaderComponent } from '../header/header.component';
 export class ModalComponent {
 
   @Input() text: string = '';
+  private modalCtrl = inject(ModalController);
+  private router = inject(Router);
 
-  constructor(private modalCtrl: ModalController, private router: Router) { }
+  constructor() { }
   close() {
     this.modalCtrl.dismiss();
   }

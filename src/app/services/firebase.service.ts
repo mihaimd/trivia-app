@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
 import {
   Firestore,
@@ -70,7 +70,10 @@ export interface UserData {
   providedIn: 'root',
 })
 export class FirebaseService {
-  constructor(private firestore: Firestore, private authService: AuthService) { }
+  private firestore = inject(Firestore);
+  private authService = inject(AuthService);
+
+  constructor() { }
   getFbTimestamp() {
     const now = new Date();
     return Timestamp.fromDate(now);

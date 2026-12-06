@@ -85,6 +85,10 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private location = inject(Location);
   public dataService = inject(DataService);
+  private alertController = inject(AlertController);
+  private modalCtrl = inject(ModalController);
+  private firebaseService = inject(FirebaseService);
+  private authService = inject(AuthService);
   private chapterId: number = 1;
   private gameId: number = 1;
   private campaignId: number = 0;
@@ -109,12 +113,7 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('star2') star2!: ElementRef;
   @ViewChild('star3') star3!: ElementRef;
 
-  constructor(
-    private alertController: AlertController,
-    private modalCtrl: ModalController,
-    private firebaseService: FirebaseService,
-    private authService: AuthService
-  ) {
+  constructor() {
     effect((): void => {
       this.dataService.campaignScore();
     });

@@ -1,10 +1,5 @@
 import { Component, inject, Input, OnInit } from '@angular/core';
-import {
-  IonAvatar,
-  IonIcon,
-  IonImg,
-  IonSpinner,
-} from '@ionic/angular';
+import { IonAvatar, IonIcon, IonImg, IonSpinner } from '@ionic/angular';
 import { AuthService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
 import { FirebaseService, UserData } from 'src/app/services/firebase.service';
@@ -20,14 +15,14 @@ import { addIcons } from 'ionicons';
   imports: [IonAvatar, IonSpinner, IonImg, IonIcon],
 })
 export class AvatarComponent implements OnInit {
+  private authService = inject(AuthService);
+  private dataService = inject(DataService);
+
   @Input() currentUser: UserData | undefined;
   @Input() canUpload: boolean = false;
   spinner: boolean = true;
   private firebaseService = inject(FirebaseService);
-  constructor(
-    private authService: AuthService,
-    private dataService: DataService
-  ) {
+  constructor() {
     addIcons({ cameraOutline });
     this.currentUser = this.authService.getUserProfileFromLocal();
     this.authService.guestUserSubject.subscribe({

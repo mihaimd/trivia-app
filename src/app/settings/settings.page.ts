@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { IonicModule } from '@ionic/angular/lazy';
 
 import { FormsModule } from '@angular/forms';
@@ -29,15 +29,15 @@ import { UserData } from '../services/firebase.service';
   imports: [IonicModule, FormsModule],
 })
 export class SettingsPage implements OnInit {
+  dataService = inject(DataService);
+  authService = inject(AuthService);
+  private alertController = inject(AlertController);
+  private settings = inject(SettingsService);
+  router = inject(Router);
+
   currentUser: UserData | undefined;
   appSettings: AppSettingInterface;
-  constructor(
-    public dataService: DataService,
-    public authService: AuthService,
-    private alertController: AlertController,
-    private settings: SettingsService,
-    public router: Router
-  ) {
+  constructor() {
     addIcons({
       volumeMediumOutline,
       volumeHighOutline,
