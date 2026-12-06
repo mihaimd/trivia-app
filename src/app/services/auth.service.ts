@@ -1,7 +1,7 @@
 // src/app/services/auth.service.ts
 import { Injectable } from '@angular/core';
 import { Auth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, user, GoogleAuthProvider, signInWithPopup, signInWithCredential } from '@angular/fire/auth';
-import { AlertController, ModalController } from '@ionic/angular/standalone';
+import { AlertController, ModalController } from '@ionic/angular';
 import { FacebookAuthProvider, User, UserCredential } from 'firebase/auth';
 import { Observable, of, map, BehaviorSubject } from 'rxjs';
 import { switchMap } from 'rxjs/operators';

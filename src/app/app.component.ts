@@ -1,5 +1,22 @@
 import { Component, NgZone } from '@angular/core';
-import { AlertController, IonApp, IonAvatar, IonCard, IonCardContent, IonContent, IonIcon, IonItem, IonLabel, IonList, IonMenu, IonMenuToggle, IonRouterOutlet, IonSplitPane, IonText, Platform } from '@ionic/angular/standalone';
+import {
+  AlertController,
+  IonApp,
+  IonAvatar,
+  IonCard,
+  IonCardContent,
+  IonContent,
+  IonIcon,
+  IonItem,
+  IonLabel,
+  IonList,
+  IonMenu,
+  IonMenuToggle,
+  IonRouterOutlet,
+  IonSplitPane,
+  IonText,
+  Platform,
+} from '@ionic/angular';
 import { DataService } from './services/data.service';
 import { FirebaseService, UserData } from './services/firebase.service';
 import { AuthService } from './services/auth.service';
@@ -8,22 +25,37 @@ import { AppConstants } from './shared/constants/app-constants';
 import { Router } from '@angular/router';
 import { addIcons } from 'ionicons';
 import { closeOutline, powerOutline } from 'ionicons/icons';
-import { CommonModule } from '@angular/common';
+
 import { AvatarComponent } from './shared/avatar/avatar.component';
 import { SoundService } from './services/sound.service';
 import { GoogleAuth } from '@codetrix-studio/capacitor-google-auth';
 import { environment } from 'src/environments/environment';
 import { ProductService } from './services/product.service';
 // import { Geolocation } from '@capacitor/geolocation';
-import "cordova-plugin-purchase";
+import 'cordova-plugin-purchase';
 import { AdMob } from '@capacitor-community/admob';
 
 declare var CdvPurchase: any;
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
-  standalone: true,
-  imports: [IonApp, CommonModule, IonRouterOutlet, IonSplitPane, IonMenu, IonContent, IonCard, IonCardContent, IonMenuToggle, IonList, IonItem, IonAvatar, IonLabel, IonIcon, IonText, AvatarComponent],
+  imports: [
+    IonApp,
+    IonRouterOutlet,
+    IonSplitPane,
+    IonMenu,
+    IonContent,
+    IonCard,
+    IonCardContent,
+    IonMenuToggle,
+    IonList,
+    IonItem,
+    IonAvatar,
+    IonLabel,
+    IonIcon,
+    IonText,
+    AvatarComponent,
+  ],
 })
 export class AppComponent {
   country: string = AppConstants.DEFAULT_COUNTRY;
@@ -46,21 +78,27 @@ export class AppComponent {
     this.player = this.authService.getUserProfileFromLocal();
     this.authService.isUserLogout.subscribe({
       next: (value: boolean) => {
-        if (value) { this.player = undefined; }
+        if (value) {
+          this.player = undefined;
+        }
         this.CAN_SYNC = value ? false : true;
         this.initGoogleAuth();
-      }
+      },
     });
     this.authService.guestUserSubject.subscribe({
       next: (u) => {
         if (u) {
           this.player = this.authService.getUserProfileFromLocal();
           if (this.player) {
-            this.player.photoURL = this.dataService.getAvatarUrl(this.player.photoURL);
-            this.player.flagURL = this.dataService.getFlagUrl(this.player.country_code);
+            this.player.photoURL = this.dataService.getAvatarUrl(
+              this.player.photoURL
+            );
+            this.player.flagURL = this.dataService.getFlagUrl(
+              this.player.country_code
+            );
           }
         }
-      }
+      },
     });
     this.dataService.initLocalStorage();
     this.initGoogleAuth();
@@ -78,15 +116,14 @@ export class AppComponent {
                 this.player = player;
                 this.authService.saveUserProfileInLocal(player);
               }
-            }
+            },
           });
           this.syncTriviaAppPlayerCompletedCampaigns();
           this.syncTriviaAppPlayerCompletedRivers();
         }
-      }
+      },
     });
     await AdMob.initialize();
-
   }
 
   async ngAfterViewInit() {
@@ -94,33 +131,42 @@ export class AppComponent {
       CdvPurchase.Logger.console = {
         error: (message: string | unknown) => console.error(message),
         warn: (message: string | unknown) => console.warn(message),
-        log: (message: string | unknown) => console.log(message)
+        log: (message: string | unknown) => console.log(message),
       };
       CdvPurchase.store.verbosity = CdvPurchase.LogLevel.ERROR;
-      CdvPurchase.store.register([{
-        id: AppConstants.PRODUCT_ID_SMALL,
-        type: CdvPurchase.ProductType.CONSUMABLE,
-        platform: CdvPurchase.Platform.GOOGLE_PLAY,
-      }, {
-        id: AppConstants.PRODUCT_ID_MEDIUM,
-        type: CdvPurchase.ProductType.CONSUMABLE,
-        platform: CdvPurchase.Platform.GOOGLE_PLAY,
-      }, {
-        id: AppConstants.PRODUCT_ID_LARGE,
-        type: CdvPurchase.ProductType.CONSUMABLE,
-        platform: CdvPurchase.Platform.GOOGLE_PLAY,
-      }, {
-        id: AppConstants.PRODUCT_ID_ECONOMY,
-        type: CdvPurchase.ProductType.CONSUMABLE,
-        platform: CdvPurchase.Platform.GOOGLE_PLAY,
-      }]);
+      CdvPurchase.store.register([
+        {
+          id: AppConstants.PRODUCT_ID_SMALL,
+          type: CdvPurchase.ProductType.CONSUMABLE,
+          platform: CdvPurchase.Platform.GOOGLE_PLAY,
+        },
+        {
+          id: AppConstants.PRODUCT_ID_MEDIUM,
+          type: CdvPurchase.ProductType.CONSUMABLE,
+          platform: CdvPurchase.Platform.GOOGLE_PLAY,
+        },
+        {
+          id: AppConstants.PRODUCT_ID_LARGE,
+          type: CdvPurchase.ProductType.CONSUMABLE,
+          platform: CdvPurchase.Platform.GOOGLE_PLAY,
+        },
+        {
+          id: AppConstants.PRODUCT_ID_ECONOMY,
+          type: CdvPurchase.ProductType.CONSUMABLE,
+          platform: CdvPurchase.Platform.GOOGLE_PLAY,
+        },
+      ]);
 
       // Setup event handlers
-      CdvPurchase.store.when()
+      CdvPurchase.store
+        .when()
         .productUpdated(() => {
           // updateProductsUI(); //
           this.ngZone.run(() => {
-            console.log('Products loaded from the store:', CdvPurchase.store.products);
+            console.log(
+              'Products loaded from the store:',
+              CdvPurchase.store.products
+            );
           });
         })
         .approved((transaction: any) => {
@@ -137,32 +183,34 @@ export class AppComponent {
             // Get transaction list
             const tx = receipt.sourceReceipt?.transactions?.[0];
             if (!tx) {
-              console.warn("No transaction found in receipt");
+              console.warn('No transaction found in receipt');
               return;
             }
 
             // Extract productId
             const productId = tx.products?.[0]?.id;
-            console.log("__Purchased product:", productId);
+            console.log('__Purchased product:', productId);
 
             if (productId) {
-              const coins = this.productService.getCoinsFromProductId(productId);
+              const coins =
+                this.productService.getCoinsFromProductId(productId);
               this.updateUserGoldCoins(coins);
               this.showPurchaseSuccessAlert(coins);
             }
-
           });
         });
 
-
-      await CdvPurchase.store.initialize([{
-        platform: CdvPurchase.Platform.APPLE_APPSTORE,
-        options: {
-          needAppReceipt: true,
-        }
-      }, {
-        platform: CdvPurchase.Platform.GOOGLE_PLAY
-      }]);
+      await CdvPurchase.store.initialize([
+        {
+          platform: CdvPurchase.Platform.APPLE_APPSTORE,
+          options: {
+            needAppReceipt: true,
+          },
+        },
+        {
+          platform: CdvPurchase.Platform.GOOGLE_PLAY,
+        },
+      ]);
 
       CdvPurchase.store.update();
     }
@@ -181,19 +229,27 @@ export class AppComponent {
       next: (userData) => {
         if (userData[0]?.completedCampaigns && this.CAN_SYNC) {
           var completedCampaignsIds: number[] = [];
-          userData[0]?.completedCampaigns.forEach((cc) => { completedCampaignsIds.push(cc.id); });
-          this.dataService.saveAppPlayerDataInLocal({completedCampaigns: userData[0]?.completedCampaigns, completedCampaignsIds });
+          userData[0]?.completedCampaigns.forEach((cc) => {
+            completedCampaignsIds.push(cc.id);
+          });
+          this.dataService.saveAppPlayerDataInLocal({
+            completedCampaigns: userData[0]?.completedCampaigns,
+            completedCampaignsIds,
+          });
         }
-      }
+      },
     });
   }
   async syncTriviaAppPlayerCompletedRivers() {
     this.firebaseService.getCompletedRiversByUid().subscribe({
       next: (completedRivers) => {
         if (completedRivers && this.CAN_SYNC) {
-          this.dataService.setCompletedRiverQuestionsIdsInLocal(completedRivers.questionIds, completedRivers.questions);
+          this.dataService.setCompletedRiverQuestionsIdsInLocal(
+            completedRivers.questionIds,
+            completedRivers.questions
+          );
         }
-      }
+      },
     });
   }
 
@@ -204,7 +260,9 @@ export class AppComponent {
       this.player.totalGoldCoins = this.player.totalGoldCoins + coins;
       this.authService.saveUserProfileInLocal(this.player);
       if (!this.authService.isGuest(this.player)) {
-        this.firebaseService.updateUser(this.player.uid, { totalGoldCoins: this.player.totalGoldCoins });
+        this.firebaseService.updateUser(this.player.uid, {
+          totalGoldCoins: this.player.totalGoldCoins,
+        });
       }
     }
   }
@@ -234,6 +292,9 @@ export class AppComponent {
     this.router.navigate([`tabs/${u}`]);
   }
   activeMenu(m: number) {
-    return (parseInt(localStorage.getItem(AppConstants.LK_ACTIVE_MENU) || '1') == m) ? 'activeMenu' : 'filter-gray';
+    return parseInt(localStorage.getItem(AppConstants.LK_ACTIVE_MENU) || '1') ==
+      m
+      ? 'activeMenu'
+      : 'filter-gray';
   }
 }

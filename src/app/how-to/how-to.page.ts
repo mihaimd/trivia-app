@@ -3,18 +3,17 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { addIcons } from 'ionicons';
-import { IonContent, IonHeader, IonTitle, IonToolbar, IonCard, IonCardContent, IonCardTitle, IonCardHeader, IonButton, IonFab, IonFabButton, IonIcon, IonFooter, IonButtons, IonMenuButton, IonModal, AlertController } from '@ionic/angular/standalone';
+import { IonContent, IonHeader, IonTitle, IonToolbar, IonCard, IonCardContent, IonCardTitle, IonCardHeader, IonButton, IonFab, IonFabButton, IonIcon, IonFooter, IonButtons, IonMenuButton, IonModal, AlertController } from '@ionic/angular';
 import { logoIonic, heart, home, personCircleOutline, cameraOutline } from 'ionicons/icons';
 import { AuthService } from '../services/auth.service';
 import { FirebaseService, UserData } from '../services/firebase.service';
 import { Seasons } from '../interfaces/chapter-interface';
 
 @Component({
-  selector: 'app-how-to',
-  templateUrl: './how-to.page.html',
-  styleUrls: ['./how-to.page.scss'],
-  standalone: true,
-  imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonCard, IonCardContent, IonCardTitle, IonCardHeader, IonButton, IonFab, IonFabButton, IonIcon, IonFooter, IonButtons, IonMenuButton, IonModal]
+    selector: 'app-how-to',
+    templateUrl: './how-to.page.html',
+    styleUrls: ['./how-to.page.scss'],
+    imports: [IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonCard, IonCardContent, IonCardTitle, IonCardHeader, IonButton, IonFab, IonFabButton, IonIcon, IonFooter, IonButtons, IonMenuButton, IonModal]
 })
 export class HowToPage implements OnInit {
 

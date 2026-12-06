@@ -1,5 +1,5 @@
 import { Component, OnInit, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import {
   IonContent,
@@ -14,7 +14,7 @@ import {
   IonFab,
   IonFabButton,
   IonRouterOutlet,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { Router } from '@angular/router';
 import { addIcons } from 'ionicons';
 import {
@@ -35,7 +35,6 @@ import { SoundService } from '../services/sound.service';
   selector: 'app-tabs',
   templateUrl: './tabs.page.html',
   styleUrls: ['./tabs.page.scss'],
-  standalone: true,
   imports: [
     IonContent,
     IonHeader,
@@ -48,16 +47,12 @@ import { SoundService } from '../services/sound.service';
     IonIcon,
     IonFab,
     IonFabButton,
-    CommonModule,
     FormsModule,
-    IonRouterOutlet
+    IonRouterOutlet,
   ],
 })
 export class TabsPage implements OnInit {
-  constructor(
-    private router: Router,
-    private sound: SoundService
-  ) {
+  constructor(private router: Router, private sound: SoundService) {
     addIcons({
       home,
       homeOutline,
@@ -76,10 +71,12 @@ export class TabsPage implements OnInit {
   animateTabClick(m: number, event: MouseEvent) {
     localStorage.removeItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS);
     localStorage.setItem(AppConstants.LK_ACTIVE_MENU, `${m}`);
-    if(localStorage.getItem(AppConstants.LK_TIMER_IS_PLAYING)) {
+    if (localStorage.getItem(AppConstants.LK_TIMER_IS_PLAYING)) {
       localStorage.removeItem(AppConstants.LK_TIMER_IS_PLAYING);
       this.sound.stop('timer');
     }
-    if(m==1) { this.router.navigate(['tabs/home']); }
+    if (m == 1) {
+      this.router.navigate(['tabs/home']);
+    }
   }
 }

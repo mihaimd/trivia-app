@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import {
   AlertController,
@@ -16,7 +16,7 @@ import {
   IonSpinner,
   IonTitle,
   IonToolbar,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { listCircle, star, starHalf } from 'ionicons/icons';
 import { DataService } from '../services/data.service';
@@ -30,7 +30,6 @@ import { AppConstants } from '../shared/constants/app-constants';
   selector: 'app-campaigns',
   templateUrl: './campaigns.page.html',
   styleUrls: ['./campaigns.page.scss'],
-  standalone: true,
   imports: [
     IonContent,
     IonHeader,
@@ -42,11 +41,10 @@ import { AppConstants } from '../shared/constants/app-constants';
     IonNote,
     IonLabel,
     IonButton,
-    CommonModule,
     FormsModule,
     IonButtons,
     IonMenuButton,
-    IonSpinner
+    IonSpinner,
   ],
 })
 export class CampaignsPage implements OnInit {
@@ -58,16 +56,17 @@ export class CampaignsPage implements OnInit {
     private authService: AuthService,
     private firebaseService: FirebaseService,
     private router: Router,
-    private alertCtrl: AlertController,
+    private alertCtrl: AlertController
   ) {
     addIcons({ star, starHalf, listCircle });
     this.currentUser = this.authService.getUserProfileFromLocal();
   }
 
-  ngOnInit() { }
+  ngOnInit() {}
 
   ionViewWillEnter() {
-    this.completedCampaigns = this.dataService.getAppPlayerCampaignsWhereNotHaveStart(3);
+    this.completedCampaigns =
+      this.dataService.getAppPlayerCampaignsWhereNotHaveStart(3);
     this.showSpinner = false;
   }
 
@@ -75,7 +74,6 @@ export class CampaignsPage implements OnInit {
     this.showTryAgainAlert(cc);
   }
   async showTryAgainAlert(cc: CompletedCampaigns) {
-
     const alert = await this.alertCtrl.create({
       header: 'Replay',
       message: `Try again for ${AppConstants.TRY_AGAIN_LIMIT_FOR_JOURNEY} gold coins!`,
@@ -101,13 +99,23 @@ export class CampaignsPage implements OnInit {
 
   onClickOk(cc: CompletedCampaigns) {
     if (this.currentUser) {
-      if (this.currentUser.totalGoldCoins >= AppConstants.TRY_AGAIN_LIMIT_FOR_JOURNEY) {
-        this.currentUser.totalGoldCoins = this.currentUser.totalGoldCoins - AppConstants.TRY_AGAIN_LIMIT_FOR_JOURNEY;
+      if (
+        this.currentUser.totalGoldCoins >=
+        AppConstants.TRY_AGAIN_LIMIT_FOR_JOURNEY
+      ) {
+        this.currentUser.totalGoldCoins =
+          this.currentUser.totalGoldCoins -
+          AppConstants.TRY_AGAIN_LIMIT_FOR_JOURNEY;
         this.authService.saveUserProfileInLocal(this.currentUser);
         if (!this.authService.isGuest(this.currentUser)) {
-          this.firebaseService.updateUser(this.currentUser.uid, { totalGoldCoins: this.currentUser.totalGoldCoins });
+          this.firebaseService.updateUser(this.currentUser.uid, {
+            totalGoldCoins: this.currentUser.totalGoldCoins,
+          });
         }
-        this.router.navigate([`tabs/home/campain0/${cc.chapterId}/${cc.gameId}/${cc.id}/false`], { replaceUrl: true });
+        this.router.navigate(
+          [`tabs/home/campain0/${cc.chapterId}/${cc.gameId}/${cc.id}/false`],
+          { replaceUrl: true }
+        );
       } else {
         this.router.navigate([`tabs/home/gold-coins`], { replaceUrl: true });
       }

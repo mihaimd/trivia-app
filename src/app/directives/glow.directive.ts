@@ -6,7 +6,7 @@ import { Directive, ElementRef, Renderer2, HostBinding, HostListener } from '@an
 })
 export class GlowDirective {
   @HostListener('cdkDropListEntered', ['$event'])
-  onDragOver(event: DragEvent) {
+  onDragOver(event: Event) {
   event.preventDefault();
   event.stopPropagation();
   this.shaking = true;  

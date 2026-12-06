@@ -1,69 +1,114 @@
-<div class="sidebarBox" style="position: sticky; z-index: 9999; margin-bottom: 15px">
-  <div class="content" style="font-size: 23px; font-weight: bold; text-align: center;">
+<div
+  class="sidebarBox"
+  style="position: sticky; z-index: 9999; margin-bottom: 15px"
+>
+  <div
+    class="content"
+    style="font-size: 23px; font-weight: bold; text-align: center"
+  >
     Trivia 480 Question Challenge
   </div>
   <div class="toggle"></div>
 </div>
 <ion-content [fullscreen]="true" class="fixed-bg">
-
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
   <div class="river-wrapper">
-    <h4 class="empty-list text-clip1 ion-no-margin" *ngIf="showEmptyList && currentSeason!=undefined">The Season Started
-      Soon On {{ currentSeason.startDate.toDate() | date:'medium' }}</h4>
-    <div class="empty-list ion-text-center" *ngIf="showSpinner">
+    @if (showEmptyList && currentSeason!=undefined) {
+    <h4 class="empty-list text-clip1 ion-no-margin">
+      The Season Started Soon On {{ currentSeason.startDate.toDate() |
+      date:'medium' }}
+    </h4>
+    } @if (showSpinner) {
+    <div class="empty-list ion-text-center">
       <ion-spinner color="danger"></ion-spinner>
     </div>
-    <div class="ion-text-center" *ngIf="showRefSpinner">
-      <ion-spinner *ngIf="showRefSpinner" color="danger"></ion-spinner>
+    } @if (showRefSpinner) {
+    <div class="ion-text-center">
+      @if (showRefSpinner) {
+      <ion-spinner color="danger"></ion-spinner>
+      }
     </div>
-    <ng-container *ngIf="dailyQuestions.length">
-      <div class="sidebarBox" *ngFor="let question of dailyQuestions">
-        <div class="content">
-          <ng-container *ngIf="question.isAnswerdByUser">
-            <div class="user-was-answerd" [class.fdrRevers]="!question.answerWasCorrect">
-              <span class="time-bonus-badge" *ngIf="question.timeBonus && question.timeBonus>0">&nbsp;⏱ +{{
-                question.timeBonus }}s</span>
-              <ion-icon *ngIf="question.answerWasCorrect" color="success" name="checkmark-circle"></ion-icon>
-              <ion-icon *ngIf="!question.answerWasCorrect" color="danger" name="close-circle"></ion-icon>
-            </div>
-          </ng-container>
-          <div class="dateAndTimeEtc">
-            <span>{{ question.date.toMillis() | date }}</span>
-          </div>
-          <button *ngIf="question.status!='TRY_AGAIN'" [disabled]="question.answerWasCorrect" [class.grey]="question.answerWasCorrect"
-            [class.blue]="question.status=='ACTIVE' || question.status=='TRY_AGAIN'" type="button"
-            (click)="questionDetail(question, 'none')">
-            <div *ngIf="question.status!='TRY_AGAIN'" class="button-text fs1-3rem">Answer</div>
-          </button>
-          <button *ngIf="question.status=='TRY_AGAIN' && !question.answerWasCorrect && !question.tryAgainGold" [disabled]="question.answerWasCorrect || question.tryAgainGold" [class.grey]="question.answerWasCorrect || question.tryAgainGold"
-            [class.blue]="question.status=='TRY_AGAIN'" type="button"
-            (click)="questionDetail(question, 'USE_GOLD')">
-            <div class="button-text fs1-3rem d-flex ion-align-items-center">
-              <span>Try Again For 5 </span>&nbsp;&nbsp;<img src="../../assets/img/goldCoin.png" class="goldCoinImg">
-            </div>
-          </button>
-          <button *ngIf="question.status=='TRY_AGAIN' && !question.answerWasCorrect && !question.tryAgainAd" [disabled]="question.answerWasCorrect || question.tryAgainAd" [class.grey]="question.answerWasCorrect || question.tryAgainAd"
-            [class.blue]="question.status=='TRY_AGAIN'" type="button"
-            (click)="questionDetail(question, 'WATCH_AD')">
-            <div *ngIf="question.status=='TRY_AGAIN'" class="button-text fs1-3rem d-flex ion-align-items-center">
-              <span>Watch ad and try again!</span>
-            </div>
-          </button>
+    } @if (dailyQuestions.length) { @for (question of dailyQuestions; track
+    question) {
+    <div class="sidebarBox">
+      <div class="content">
+        @if (question.isAnswerdByUser) {
+        <div
+          class="user-was-answerd"
+          [class.fdrRevers]="!question.answerWasCorrect"
+        >
+          @if (question.timeBonus && question.timeBonus>0) {
+          <span class="time-bonus-badge"
+            >&nbsp;⏱ +{{ question.timeBonus }}s</span
+          >
+          } @if (question.answerWasCorrect) {
+          <ion-icon color="success" name="checkmark-circle"></ion-icon>
+          } @if (!question.answerWasCorrect) {
+          <ion-icon color="danger" name="close-circle"></ion-icon>
+          }
         </div>
-        <!-- <div class="toggle"></div> -->
+        }
+        <div class="dateAndTimeEtc">
+          <span>{{ question.date.toMillis() | date }}</span>
+        </div>
+        @if (question.status!='TRY_AGAIN') {
+        <button
+          [disabled]="question.answerWasCorrect"
+          [class.grey]="question.answerWasCorrect"
+          [class.blue]="question.status=='ACTIVE' || question.status=='TRY_AGAIN'"
+          type="button"
+          (click)="questionDetail(question, 'none')"
+        >
+          @if (question.status!='TRY_AGAIN') {
+          <div class="button-text fs1-3rem">Answer</div>
+          }
+        </button>
+        } @if (question.status=='TRY_AGAIN' && !question.answerWasCorrect &&
+        !question.tryAgainGold) {
+        <button
+          [disabled]="question.answerWasCorrect || question.tryAgainGold"
+          [class.grey]="question.answerWasCorrect || question.tryAgainGold"
+          [class.blue]="question.status=='TRY_AGAIN'"
+          type="button"
+          (click)="questionDetail(question, 'USE_GOLD')"
+        >
+          <div class="button-text fs1-3rem d-flex ion-align-items-center">
+            <span>Try Again For 5 </span>&nbsp;&nbsp;<img
+              src="../../assets/img/goldCoin.png"
+              class="goldCoinImg"
+            />
+          </div>
+        </button>
+        } @if (question.status=='TRY_AGAIN' && !question.answerWasCorrect &&
+        !question.tryAgainAd) {
+        <button
+          [disabled]="question.answerWasCorrect || question.tryAgainAd"
+          [class.grey]="question.answerWasCorrect || question.tryAgainAd"
+          [class.blue]="question.status=='TRY_AGAIN'"
+          type="button"
+          (click)="questionDetail(question, 'WATCH_AD')"
+        >
+          @if (question.status=='TRY_AGAIN') {
+          <div class="button-text fs1-3rem d-flex ion-align-items-center">
+            <span>Watch ad and try again!</span>
+          </div>
+          }
+        </button>
+        }
       </div>
-    </ng-container>
+      <!-- <div class="toggle"></div> -->
+    </div>
+    } }
   </div>
 
   <!-- <ion-infinite-scroll (ionInfinite)="onIonInfinite($event)">
-    <ion-infinite-scroll-content></ion-infinite-scroll-content>
-  </ion-infinite-scroll> -->
+  <ion-infinite-scroll-content></ion-infinite-scroll-content>
+</ion-infinite-scroll> -->
   <!-- <ion-fab slot="fixed" vertical="bottom" horizontal="center" [edge]="true">
-    <ion-fab-button (click)="goHome()">
-      <ion-icon name="home">ff</ion-icon>
-    </ion-fab-button>
-  </ion-fab> -->
-
+<ion-fab-button (click)="goHome()">
+  <ion-icon name="home">ff</ion-icon>
+</ion-fab-button>
+</ion-fab> -->
 </ion-content>

@@ -8,7 +8,7 @@ import {
   QueryList,
   OnDestroy,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { addIcons } from 'ionicons';
 import { createOutline, personCircle, home } from 'ionicons/icons';
@@ -32,22 +32,25 @@ import {
   IonButton,
   IonFab,
   IonFabButton,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { ChoiceComponent } from 'src/app/shared/choice/choice.component';
 import { DataService } from 'src/app/services/data.service';
-import { AppPlayerData, CampaignInterface, ChapterInterface, GamesInterface } from 'src/app/interfaces/chapter-interface';
+import {
+  AppPlayerData,
+  CampaignInterface,
+  ChapterInterface,
+  GamesInterface,
+} from 'src/app/interfaces/chapter-interface';
 
 @Component({
   selector: 'app-game0',
   templateUrl: './game0.page.html',
   styleUrls: ['./game0.page.scss'],
-  standalone: true,
   imports: [
     IonContent,
     IonHeader,
     IonTitle,
     IonToolbar,
-    CommonModule,
     FormsModule,
     IonIcon,
     IonAvatar,
@@ -73,12 +76,12 @@ export class Game0Page {
   public isDisabled: boolean = true;
   public buttonText: string = 'Play';
   public isGameCompleted: boolean = false;
-  
+
   public chapterId: number = 0;
   public gameId: number = 0;
   public chapterInfo: ChapterInterface | undefined;
   public gameInfo: GamesInterface | undefined;
-  public campaigns: CampaignInterface[]=[];
+  public campaigns: CampaignInterface[] = [];
   public appPlayerData: AppPlayerData;
   constructor(private dataService: DataService) {
     addIcons({ createOutline, home, personCircle });
@@ -87,7 +90,7 @@ export class Game0Page {
   }
 
   ionViewWillEnter() {
-   this.route.params.subscribe((params) => {      
+    this.route.params.subscribe((params) => {
       this.chapterId = parseInt(params['chapterId']);
       this.gameId = parseInt(params['gameId']);
 
@@ -100,16 +103,21 @@ export class Game0Page {
       this.dataService.getChapterByIdFromJsonFile(this.chapterId).subscribe({
         next: (response: any) => {
           this.chapterInfo = response;
-          if(this.chapterInfo!=undefined) {
-            this.gameInfo = this.chapterInfo.games.find((game)=>game.gameId==this.gameId);
-            if(this.gameInfo!=undefined) {
+          if (this.chapterInfo != undefined) {
+            this.gameInfo = this.chapterInfo.games.find(
+              (game) => game.gameId == this.gameId
+            );
+            if (this.gameInfo != undefined) {
               this.campaigns = this.gameInfo.campaigns;
-              this.campaigns.map((c)=>c.completed = this.appPlayerData.completedCampaignsIds.includes(c.id));
+              this.campaigns.map(
+                (c) =>
+                  (c.completed =
+                    this.appPlayerData.completedCampaignsIds.includes(c.id))
+              );
             }
           }
-        }
+        },
       });
-
     });
   }
 
@@ -121,16 +129,21 @@ export class Game0Page {
     this.router.navigate(['tabs/profile']);
   }
 
-  selectOption(id: number) {    
+  selectOption(id: number) {
     this.nextStep = id;
     this.isDisabled = false;
   }
 
-  goToNextStep() {    
+  goToNextStep() {
     if (this.isGameCompleted) {
-      this.router.navigate([`tabs/home/game${this.nextStep}-2`, 0], { replaceUrl: true});
+      this.router.navigate([`tabs/home/game${this.nextStep}-2`, 0], {
+        replaceUrl: true,
+      });
     } else {
-      this.router.navigate([`tabs/home/campain0`,'1','1',`${this.nextStep}`,'false'], { replaceUrl: true});
+      this.router.navigate(
+        [`tabs/home/campain0`, '1', '1', `${this.nextStep}`, 'false'],
+        { replaceUrl: true }
+      );
     }
   }
 }

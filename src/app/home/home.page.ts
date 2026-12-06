@@ -10,7 +10,7 @@ import {
   IonModal,
   AlertController,
   ModalController
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { Router } from '@angular/router';
 
 import { DataService } from '../services/data.service';
@@ -27,45 +27,44 @@ import { HeaderComponent } from '../shared/header/header.component';
 import { ModalComponent } from '../shared/modal/modal.component';
 
 @Component({
-  selector: 'app-home',
-  templateUrl: 'home.page.html',
-  styleUrls: ['home.page.scss'],
-  standalone: true,
-  imports: [
-    CommonModule,
-    IonHeader,
-    IonToolbar,
-    IonTitle,
-    IonContent,
-    IonRefresher,
-    IonRefresherContent,
-    IonList,
-    IonCard,
-    IonCardHeader,
-    IonCardTitle,
-    IonCardSubtitle,
-    IonCardContent,
-    IonFooter,
-    IonButton,
-    IonIcon,
-    IonFab,
-    IonFabButton,
-    IonFabList,
-    IonButtons,
-    IonTabBar,
-    IonTabButton,
-    IonLabel,
-    IonImg,
-    IonMenu,
-    IonMenuButton,
-    IonBadge,
-    IonAvatar,
-    AvatarComponent,
-    IonBadge,
-    IonModal,
-    ProgressBarComponent,
-    HeaderComponent
-  ],
+    selector: 'app-home',
+    templateUrl: 'home.page.html',
+    styleUrls: ['home.page.scss'],
+    imports: [
+        CommonModule,
+        IonHeader,
+        IonToolbar,
+        IonTitle,
+        IonContent,
+        IonRefresher,
+        IonRefresherContent,
+        IonList,
+        IonCard,
+        IonCardHeader,
+        IonCardTitle,
+        IonCardSubtitle,
+        IonCardContent,
+        IonFooter,
+        IonButton,
+        IonIcon,
+        IonFab,
+        IonFabButton,
+        IonFabList,
+        IonButtons,
+        IonTabBar,
+        IonTabButton,
+        IonLabel,
+        IonImg,
+        IonMenu,
+        IonMenuButton,
+        IonBadge,
+        IonAvatar,
+        AvatarComponent,
+        IonBadge,
+        IonModal,
+        ProgressBarComponent,
+        HeaderComponent
+    ]
 })
 export class HomePage {
   public country: string = AppConstants.DEFAULT_COUNTRY;

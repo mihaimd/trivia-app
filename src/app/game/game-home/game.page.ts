@@ -23,7 +23,7 @@ import {
   IonTabBar,
   IonTabButton,
   IonLabel,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { createOutline, personCircle, home } from 'ionicons/icons';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -38,37 +38,36 @@ import { ChoiceComponent } from 'src/app/shared/choice/choice.component';
 import { HeaderComponent } from 'src/app/shared/header/header.component';
 
 @Component({
-  selector: 'app-game',
-  templateUrl: './game.page.html',
-  styleUrls: ['./game.page.scss'],
-  standalone: true,
-  imports: [
-    IonContent,
-    IonHeader,
-    IonTitle,
-    IonToolbar,
-    CommonModule,
-    FormsModule,
-    IonIcon,
-    IonAvatar,
-    IonCard,
-    IonRow,
-    IonCol,
-    IonSelect,
-    IonSelectOption,
-    IonInput,
-    IonGrid,
-    IonFooter,
-    IonButtons,
-    IonButton,
-    IonFab,
-    IonFabButton,
-    IonTabBar,
-    IonTabButton,
-    IonLabel,
-    ChoiceComponent,
-    HeaderComponent
-  ],
+    selector: 'app-game',
+    templateUrl: './game.page.html',
+    styleUrls: ['./game.page.scss'],
+    imports: [
+        IonContent,
+        IonHeader,
+        IonTitle,
+        IonToolbar,
+        CommonModule,
+        FormsModule,
+        IonIcon,
+        IonAvatar,
+        IonCard,
+        IonRow,
+        IonCol,
+        IonSelect,
+        IonSelectOption,
+        IonInput,
+        IonGrid,
+        IonFooter,
+        IonButtons,
+        IonButton,
+        IonFab,
+        IonFabButton,
+        IonTabBar,
+        IonTabButton,
+        IonLabel,
+        ChoiceComponent,
+        HeaderComponent
+    ]
 })
 export class GamePage implements OnInit {
   private router = inject(Router);

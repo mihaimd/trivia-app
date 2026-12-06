@@ -26,7 +26,7 @@ import {
   IonSpinner,
   AlertController,
   IonModal,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { DataService } from '../services/data.service';
 import { Router } from '@angular/router';
 import { addIcons } from 'ionicons';
@@ -61,35 +61,34 @@ import { AdLoadInfo, AdMob, AdOptions, InterstitialAdPluginEvents } from '@capac
 import { PluginListenerHandle } from '@capacitor/core';
 
 @Component({
-  selector: 'app-question-river',
-  templateUrl: './question-river.page.html',
-  styleUrls: ['./question-river.page.scss'],
-  standalone: true,
-  imports: [
-    IonContent,
-    IonHeader,
-    IonTitle,
-    IonToolbar,
-    CommonModule,
-    FormsModule,
-    IonRefresher,
-    IonRefresherContent,
-    IonCard,
-    IonCardHeader,
-    IonCardTitle,
-    IonCardSubtitle,
-    IonCardContent,
-    IonFooter,
-    IonFab,
-    IonFabButton,
-    IonIcon,
-    IonInfiniteScroll,
-    IonInfiniteScrollContent,
-    IonButton,
-    IonButtons,
-    IonSpinner,
-    IonModal
-  ],
+    selector: 'app-question-river',
+    templateUrl: './question-river.page.html',
+    styleUrls: ['./question-river.page.scss'],
+    imports: [
+        IonContent,
+        IonHeader,
+        IonTitle,
+        IonToolbar,
+        CommonModule,
+        FormsModule,
+        IonRefresher,
+        IonRefresherContent,
+        IonCard,
+        IonCardHeader,
+        IonCardTitle,
+        IonCardSubtitle,
+        IonCardContent,
+        IonFooter,
+        IonFab,
+        IonFabButton,
+        IonIcon,
+        IonInfiniteScroll,
+        IonInfiniteScrollContent,
+        IonButton,
+        IonButtons,
+        IonSpinner,
+        IonModal
+    ]
 })
 export class QuestionRiverPage implements OnInit, OnDestroy {
   public showRefSpinner: boolean = false;

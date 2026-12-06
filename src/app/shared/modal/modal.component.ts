@@ -1,16 +1,15 @@
 import { Component, Input } from '@angular/core';
 import { ModalController } from '@ionic/angular';
-import { IonHeader, IonToolbar, IonTitle, IonButton, IonButtons, IonContent } from '@ionic/angular/standalone';
+import { IonHeader, IonToolbar, IonTitle, IonButton, IonButtons, IonContent } from '@ionic/angular';
 import { Router } from '@angular/router';
 import {  HeaderComponent } from '../header/header.component';
 
 @Component({
-  selector: 'app-modal',
-  templateUrl: './modal.component.html',
-  styleUrls: ['./modal.component.scss'],
-  standalone: true,
-  imports: [IonHeader, IonToolbar, IonTitle, IonButton, IonContent, IonButtons, HeaderComponent],
-  providers: [ModalController],
+    selector: 'app-modal',
+    templateUrl: './modal.component.html',
+    styleUrls: ['./modal.component.scss'],
+    imports: [IonHeader, IonToolbar, IonTitle, IonButton, IonContent, IonButtons, HeaderComponent],
+    providers: [ModalController]
 })
 export class ModalComponent {
 

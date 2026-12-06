@@ -1,14 +1,40 @@
-  <div class="wrapper" (click)="progressBarTapped()" [ngStyle]="{ 'align-items': barJustify }">
-    <div class="progressBar">
-      <div class="bar" [ngClass]="{ 'shake': isShaking}" [ngStyle]="{ 'width': barWidth, 'justify-self': barJustify }">
-        <div class="decoration" *ngIf="barClass === 'gradient'" [innerHTML]="lifeProgressPercentage"></div>
-        <div class="decoration" *ngIf="barClass === 'power-gradient'" [innerHTML]="powerProgressPercentage"></div>
-        <div class="filling primary {{barClass}}" *ngIf="barClass === 'gradient'" [ngClass]="{ 'critical': dataService.currentLifeProgress() <= 20 }"></div>
-        <div class="filling primary {{barClass}}" *ngIf="barClass === 'power-gradient'" [ngClass]="{ 'critical': dataService.currentPowerProgress() >= 80 }"></div>
-        <div class="filling secondary gradient"></div>
-        <div class="health-mask" *ngIf="barClass === 'gradient'" [ngStyle]="{ 'width': lifeProgress }"></div>
-        <div class="health-mask" *ngIf="barClass === 'power-gradient'" [ngStyle]="{ 'width': powerProgressWidth }"></div>
-      </div>
+<div
+  class="wrapper"
+  (click)="progressBarTapped()"
+  [ngStyle]="{ 'align-items': barJustify }"
+>
+  <div class="progressBar">
+    <div
+      class="bar"
+      [ngClass]="{ shake: isShaking }"
+      [ngStyle]="{ width: barWidth, 'justify-self': barJustify }"
+    >
+      @if (barClass === 'gradient') {
+      <div class="decoration" [innerHTML]="lifeProgressPercentage"></div>
+      } @if (barClass === 'power-gradient') {
+      <div class="decoration" [innerHTML]="powerProgressPercentage"></div>
+      } @if (barClass === 'gradient') {
+      <div
+        class="filling primary {{ barClass }}"
+        [ngClass]="{ critical: dataService.currentLifeProgress() <= 20 }"
+      ></div>
+      } @if (barClass === 'power-gradient') {
+      <div
+        class="filling primary {{ barClass }}"
+        [ngClass]="{ critical: dataService.currentPowerProgress() >= 80 }"
+      ></div>
+      }
+      <div class="filling secondary gradient"></div>
+      @if (barClass === 'gradient') {
+      <div class="health-mask" [ngStyle]="{ width: lifeProgress }"></div>
+      } @if (barClass === 'power-gradient') {
+      <div class="health-mask" [ngStyle]="{ width: powerProgressWidth }"></div>
+      }
     </div>
-    <div class="counter" *ngIf="barClass === 'gradient' && dataService.lifeCounterRunning()">100% in: {{ hours() }}h : {{ minutes() }}m : {{ seconds() }}s</div>
   </div>
+  @if (barClass === 'gradient' && dataService.lifeCounterRunning()) {
+  <div class="counter">
+    100% in: {{ hours() }}h : {{ minutes() }}m : {{ seconds() }}s
+  </div>
+  }
+</div>

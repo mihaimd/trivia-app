@@ -9,16 +9,15 @@ import {
   EventEmitter,
   OnDestroy,
 } from '@angular/core';
-import { IonCol, IonRow } from '@ionic/angular/standalone';
+import { IonCol, IonRow } from '@ionic/angular';
 import { AppPlayerData, Campaign, CampaignInterface, GamesInterface } from 'src/app/interfaces/chapter-interface';
 import { DataService } from 'src/app/services/data.service';
 
 @Component({
-  selector: 'app-choice',
-  templateUrl: './choice.component.html',
-  styleUrls: ['./choice.component.scss'],
-  standalone: true,
-  imports: [CommonModule, IonRow, IonCol],
+    selector: 'app-choice',
+    templateUrl: './choice.component.html',
+    styleUrls: ['./choice.component.scss'],
+    imports: [CommonModule, IonRow, IonCol]
 })
 export class ChoiceComponent implements OnInit {
   arrowStyle = {

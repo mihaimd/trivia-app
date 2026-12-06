@@ -15,33 +15,32 @@ import {
   IonTitle,
   IonToolbar,
   ModalController,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { Flag } from 'src/app/interfaces/chapter-interface';
 import { AuthService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
 import { FirebaseService, UserData } from 'src/app/services/firebase.service';
 import { AppConstants } from '../constants/app-constants';
 @Component({
-  selector: 'app-country-dropdown',
-  templateUrl: './country-dropdown.component.html',
-  styleUrls: ['./country-dropdown.component.scss'],
-  standalone: true,
-  imports: [
-    IonButton,
-    IonButtons,
-    IonCheckbox,
-    IonContent,
-    IonHeader,
-    IonItem,
-    IonList,
-    IonSearchbar,
-    IonTitle,
-    IonToolbar,
-    IonLabel,
-    IonModal,
-    IonAvatar,
-    IonRadio
-  ],
+    selector: 'app-country-dropdown',
+    templateUrl: './country-dropdown.component.html',
+    styleUrls: ['./country-dropdown.component.scss'],
+    imports: [
+        IonButton,
+        IonButtons,
+        IonCheckbox,
+        IonContent,
+        IonHeader,
+        IonItem,
+        IonList,
+        IonSearchbar,
+        IonTitle,
+        IonToolbar,
+        IonLabel,
+        IonModal,
+        IonAvatar,
+        IonRadio
+    ]
 })
 export class CountryDropdownComponent implements OnInit {
   @Output() selectionChange = new EventEmitter<string>();

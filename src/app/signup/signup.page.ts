@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import {
   AlertController,
@@ -14,7 +14,7 @@ import {
   IonTitle,
   IonToolbar,
   MenuController,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { AuthService } from '../services/auth.service';
 import { FirebaseService, UserData } from '../services/firebase.service';
 import { Router } from '@angular/router';
@@ -32,7 +32,6 @@ import { Geolocation } from '@capacitor/geolocation';
   selector: 'app-signup',
   templateUrl: './signup.page.html',
   styleUrls: ['./signup.page.scss'],
-  standalone: true,
   imports: [
     IonContent,
     IonHeader,
@@ -43,9 +42,8 @@ import { Geolocation } from '@capacitor/geolocation';
     IonIcon,
     IonAvatar,
     IonCardContent,
-    CommonModule,
     FormsModule,
-    IonSpinner
+    IonSpinner,
   ],
 })
 export class SignupPage implements OnInit {
@@ -96,7 +94,8 @@ export class SignupPage implements OnInit {
         next: (value: any) => {
           if (value && value.country) {
             this.country = value.country || AppConstants.DEFAULT_COUNTRY;
-            this.country_code = value.country_code || AppConstants.DEFAULT_COUNTRY_CODE;
+            this.country_code =
+              value.country_code || AppConstants.DEFAULT_COUNTRY_CODE;
           }
           // Check if the country and country_code are null or undefined
           if (!this.country || !this.country_code) {
@@ -105,7 +104,6 @@ export class SignupPage implements OnInit {
         },
         error: (err) => console.error('Location API error:', err),
       });
-
     } catch (error) {
       console.error('Error getting location:', error);
       await this.showPermissionDeniedAlert();
@@ -114,7 +112,8 @@ export class SignupPage implements OnInit {
   async showPermissionDeniedAlert() {
     const alert = await this.alertController.create({
       header: 'Location Permission Denied',
-      message: 'In order to proceed, please enable location access in your device settings.',
+      message:
+        'In order to proceed, please enable location access in your device settings.',
       buttons: ['OK'],
     });
     await alert.present();
@@ -123,7 +122,8 @@ export class SignupPage implements OnInit {
   async showLocationErrorAlert() {
     const alert = await this.alertController.create({
       header: 'Location Error',
-      message: 'We could not retrieve your location. Please check your location settings and try again.',
+      message:
+        'We could not retrieve your location. Please check your location settings and try again.',
       buttons: ['OK'],
     });
     await alert.present();
@@ -186,7 +186,7 @@ export class SignupPage implements OnInit {
       this.authService
         .signInWithFacebook()
         .then((result) => {
-          console.log("NATIVE_LOGIN_WITH_FACEBOOK::", result);
+          console.log('NATIVE_LOGIN_WITH_FACEBOOK::', result);
           const { user } = result;
           if (user) {
             const userData: UserData = this.makeDataForUsersCollection(result);
@@ -211,7 +211,10 @@ export class SignupPage implements OnInit {
     this.spinner = 'Guest';
     await this.askUserToLocationPermission();
     if (this.country && this.country_code) {
-      const userData = this.authService.makeGuestUserProfile(this.country, this.country_code);
+      const userData = this.authService.makeGuestUserProfile(
+        this.country,
+        this.country_code
+      );
       this.goToHome(userData);
     } else {
       // Handle the case where country or country_code is not available
@@ -240,7 +243,7 @@ export class SignupPage implements OnInit {
       isChallengeStart: false,
       totalGoldCoins: 0,
       isJourneyStarted: false,
-      lives: 0
+      lives: 0,
     };
     return userData;
   }
@@ -252,31 +255,37 @@ export class SignupPage implements OnInit {
       next: (userDataFromFirebase) => {
         USER_SUB.unsubscribe();
         if (userDataFromFirebase) {
-          const userData = this.authService.saveUserProfileInLocal(userDataFromFirebase);
+          const userData =
+            this.authService.saveUserProfileInLocal(userDataFromFirebase);
           this.goToHome(userData);
         } else {
-          this.firebaseService.createUser(userData).then(() => {
-            this.authService.saveUserProfileInLocal(userData);
-            this.goToHome(userData);
-          }).catch((reason: any) => console.error('ERROR_IN_CREATING_USER::', reason));
+          this.firebaseService
+            .createUser(userData)
+            .then(() => {
+              this.authService.saveUserProfileInLocal(userData);
+              this.goToHome(userData);
+            })
+            .catch((reason: any) =>
+              console.error('ERROR_IN_CREATING_USER::', reason)
+            );
         }
-      }, error: (err: any) => {
+      },
+      error: (err: any) => {
         console.error('ERROR_FROM_FB_GET_USER_COL', err);
         this.spinner = null;
-      }
+      },
     });
   }
 
   async goToHome(userData: UserData) {
     try {
-      if(!this.authService.isGuest(userData)) {
+      if (!this.authService.isGuest(userData)) {
         const [ccDone, crDone] = await Promise.all([
           this.syncCC(),
-          this.syncCRQ()
+          this.syncCRQ(),
         ]);
-        console.log("Sync completed:", ccDone, crDone);
+        console.log('Sync completed:', ccDone, crDone);
       }
-
 
       this.menuCtrl.enable(true);
       this.spinner = null;
@@ -285,33 +294,39 @@ export class SignupPage implements OnInit {
       this.authService.isUserLogout.next(false);
 
       this.router.navigate(['tabs/home'], { replaceUrl: true });
-
     } catch (err) {
-      console.error("Error syncing data:", err);
+      console.error('Error syncing data:', err);
       this.spinner = null;
     }
   }
 
-
   syncCC(): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      const SUB_CC = this.firebaseService.getCompletedCampaignsByCurrentUser().subscribe({
-        next: (userData) => {
-          SUB_CC.unsubscribe();
-          if (userData[0]?.completedCampaigns) {
-            var completedCampaignsIds: number[] = [];
-            userData[0]?.completedCampaigns.forEach((cc) => { completedCampaignsIds.push(cc.id); });
-            this.dataService.saveAppPlayerDataInLocal({ completedCampaigns: userData[0]?.completedCampaigns, completedCampaignsIds });
-            resolve(true);
-          } else {
-            resolve(true);
-          }
-        }, error: (err: any) => {
-          SUB_CC.unsubscribe();
-          console.error('SIGNUP_PAGE_ERROR_IN_FETCH_CC_FR_FB::', err);
-          reject(false);
-        }
-      });
+      const SUB_CC = this.firebaseService
+        .getCompletedCampaignsByCurrentUser()
+        .subscribe({
+          next: (userData) => {
+            SUB_CC.unsubscribe();
+            if (userData[0]?.completedCampaigns) {
+              var completedCampaignsIds: number[] = [];
+              userData[0]?.completedCampaigns.forEach((cc) => {
+                completedCampaignsIds.push(cc.id);
+              });
+              this.dataService.saveAppPlayerDataInLocal({
+                completedCampaigns: userData[0]?.completedCampaigns,
+                completedCampaignsIds,
+              });
+              resolve(true);
+            } else {
+              resolve(true);
+            }
+          },
+          error: (err: any) => {
+            SUB_CC.unsubscribe();
+            console.error('SIGNUP_PAGE_ERROR_IN_FETCH_CC_FR_FB::', err);
+            reject(false);
+          },
+        });
     });
   }
 
@@ -321,16 +336,20 @@ export class SignupPage implements OnInit {
         next: (completedRivers) => {
           SUB_CR.unsubscribe();
           if (completedRivers) {
-            this.dataService.setCompletedRiverQuestionsIdsInLocal(completedRivers.questionIds, completedRivers.questions);
+            this.dataService.setCompletedRiverQuestionsIdsInLocal(
+              completedRivers.questionIds,
+              completedRivers.questions
+            );
             resolve(true);
           } else {
             resolve(true);
           }
-        }, error: (err: any) => {
+        },
+        error: (err: any) => {
           SUB_CR.unsubscribe();
           console.error('ERROR_IN_FETCH_CRQ_FR_FB::', err);
           reject(false);
-        }
+        },
       });
     });
   }

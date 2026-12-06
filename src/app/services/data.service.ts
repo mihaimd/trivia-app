@@ -7,7 +7,7 @@ import { AppConstants } from '../shared/constants/app-constants';
 import { environment } from 'src/environments/environment';
 import { UserData } from './firebase.service';
 import { AuthService } from './auth.service';
-import { ModalController } from '@ionic/angular/standalone';
+import { ModalController } from '@ionic/angular';
 import { CountryDropdownComponent } from '../shared/country-dropdown/country-dropdown.component';
 import config from 'capacitor.config';
 import { Subject } from 'rxjs';

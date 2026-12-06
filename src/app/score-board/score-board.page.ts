@@ -1,25 +1,92 @@
-import { Component, OnChanges, OnInit, SimpleChange, SimpleChanges, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import {
+  Component,
+  OnChanges,
+  OnInit,
+  SimpleChange,
+  SimpleChanges,
+  ViewChild,
+} from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
-import { IonContent, IonHeader, IonTitle, IonToolbar, IonGrid, IonRow, IonCol, IonCard, IonCardHeader, IonCardTitle, IonCardContent, IonAvatar, IonList, IonItem, IonLabel, IonMenuButton, IonButtons, IonButton, IonIcon, MenuController, IonSegment, IonSegmentButton, IonText, IonSpinner, SegmentCustomEvent, SegmentValue, IonFooter, IonBadge, IonInfiniteScroll, IonInfiniteScrollContent, InfiniteScrollCustomEvent } from '@ionic/angular/standalone';
+import {
+  IonContent,
+  IonHeader,
+  IonTitle,
+  IonToolbar,
+  IonGrid,
+  IonRow,
+  IonCol,
+  IonCard,
+  IonCardHeader,
+  IonCardTitle,
+  IonCardContent,
+  IonAvatar,
+  IonList,
+  IonItem,
+  IonLabel,
+  IonMenuButton,
+  IonButtons,
+  IonButton,
+  IonIcon,
+  MenuController,
+  IonSegment,
+  IonSegmentButton,
+  IonText,
+  IonSpinner,
+  SegmentCustomEvent,
+  SegmentValue,
+  IonFooter,
+  IonBadge,
+  IonInfiniteScroll,
+  IonInfiniteScrollContent,
+  InfiniteScrollCustomEvent,
+} from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { globeOutline, locationOutline, menuOutline } from 'ionicons/icons';
 import { FirebaseService, UserData } from '../services/firebase.service';
 import { AuthService } from '../services/auth.service';
 import { DataService } from '../services/data.service';
 import { Observable, take } from 'rxjs';
-import { DocumentData, getDocs, Query, QueryDocumentSnapshot } from 'firebase/firestore';
+import {
+  DocumentData,
+  getDocs,
+  Query,
+  QueryDocumentSnapshot,
+} from 'firebase/firestore';
 
 @Component({
   selector: 'app-score-board',
   templateUrl: './score-board.page.html',
   styleUrls: ['./score-board.page.scss'],
-  standalone: true,
   imports: [
-    IonContent, IonHeader, IonTitle, IonToolbar, CommonModule, FormsModule, IonGrid, IonRow, IonCol, IonCard,
-    IonCardHeader, IonCardTitle, IonCardContent, IonAvatar, IonList, IonItem, IonLabel, IonMenuButton,
-    IonButtons, IonButton, IonIcon, IonSegment, IonSegmentButton, IonText, IonSpinner, IonFooter,
-    IonBadge, IonInfiniteScroll, IonInfiniteScrollContent
+    IonContent,
+    IonHeader,
+    IonTitle,
+    IonToolbar,
+    FormsModule,
+    IonGrid,
+    IonRow,
+    IonCol,
+    IonCard,
+    IonCardHeader,
+    IonCardTitle,
+    IonCardContent,
+    IonAvatar,
+    IonList,
+    IonItem,
+    IonLabel,
+    IonMenuButton,
+    IonButtons,
+    IonButton,
+    IonIcon,
+    IonSegment,
+    IonSegmentButton,
+    IonText,
+    IonSpinner,
+    IonFooter,
+    IonBadge,
+    IonInfiniteScroll,
+    IonInfiniteScrollContent,
   ],
 })
 export class ScoreBoardPage implements OnInit {
@@ -55,10 +122,10 @@ export class ScoreBoardPage implements OnInit {
   ionViewWillEnter() {
     this.resetPaginationData();
     this.currentUser = this.authService.getUserProfileFromLocal();
-    this.getPlayers(this.selectedSegment, true);    
+    this.getPlayers(this.selectedSegment, true);
   }
 
-  onSelectSegment(e: SegmentCustomEvent) {    
+  onSelectSegment(e: SegmentCustomEvent) {
     const segment = e.detail.value || this.selectedSegment;
     this.selectedSegment = segment;
     this.resetPaginationData();
@@ -82,12 +149,19 @@ export class ScoreBoardPage implements OnInit {
   }
 
   getPlayers(segment: SegmentValue, loadMore = false) {
-    if (!this.currentUser || this.isLoadingMore) return;    
+    if (!this.currentUser || this.isLoadingMore) return;
     this.isLoadingMore = true;
     let method;
-    if (segment === 'all') method = this.firebaseService.getTopPlayers.bind(this.firebaseService);
-    else if (segment === 'weekly') method = this.firebaseService.getTopPlayersThisWeek.bind(this.firebaseService);
-    else method = this.firebaseService.getTopPlayersToday.bind(this.firebaseService);
+    if (segment === 'all')
+      method = this.firebaseService.getTopPlayers.bind(this.firebaseService);
+    else if (segment === 'weekly')
+      method = this.firebaseService.getTopPlayersThisWeek.bind(
+        this.firebaseService
+      );
+    else
+      method = this.firebaseService.getTopPlayersToday.bind(
+        this.firebaseService
+      );
 
     const result = method(
       this.boardType,
@@ -104,23 +178,26 @@ export class ScoreBoardPage implements OnInit {
         this.isLoadingMore = false;
         this.showSpinner = false;
         return;
-      }      
+      }
       // Update pagination reference
       const snapshot = await getDocs(query);
       this.lastDoc = snapshot.docs[snapshot.docs.length - 1] || null;
 
       // Clean and map players
-      players = players.filter(p => p.uid !== this.currentUser!.uid);
+      players = players.filter((p) => p.uid !== this.currentUser!.uid);
       if (!loadMore) this.players = []; // reset on fresh load
 
-      this.players = [...this.players, ...players.map(p => ({
-        ...p,
-        photoURL: this.dataService.getAvatarUrl(p.photoURL),
-        flagURL: this.dataService.getFlagUrl(p.country_code),
-      }))];
+      this.players = [
+        ...this.players,
+        ...players.map((p) => ({
+          ...p,
+          photoURL: this.dataService.getAvatarUrl(p.photoURL),
+          flagURL: this.dataService.getFlagUrl(p.country_code),
+        })),
+      ];
 
       // Re-add current user (even if guest)
-      if (!this.players.find(p => p.uid === this.currentUser!.uid)) {
+      if (!this.players.find((p) => p.uid === this.currentUser!.uid)) {
         this.players.push({
           ...this.currentUser!,
           photoURL: this.dataService.getAvatarUrl(this.currentUser!.photoURL),
@@ -132,14 +209,19 @@ export class ScoreBoardPage implements OnInit {
       this.players.sort((a, b) => b.exp - a.exp);
 
       // Find current player's rank
-      const currentPlayerIndex = this.players.findIndex(p => p.uid === this.currentUser!.uid);
+      const currentPlayerIndex = this.players.findIndex(
+        (p) => p.uid === this.currentUser!.uid
+      );
       if (currentPlayerIndex !== -1) {
         this.currentPlayerPosition = currentPlayerIndex + 1;
         this.currentUser = this.players[currentPlayerIndex];
       }
 
       this.showSpinner = false;
-      this.top3players = this.players.slice(0, Math.min(3, this.players.length));
+      this.top3players = this.players.slice(
+        0,
+        Math.min(3, this.players.length)
+      );
       [this.topPlayer1, this.topPlayer2, this.topPlayer3] = this.top3players;
 
       this.showSpinner = false;
@@ -153,7 +235,9 @@ export class ScoreBoardPage implements OnInit {
     if (el && this.content) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       el.classList.add('activeItem');
-      setTimeout(() => { el.classList.remove('activeItem'); }, 1500);
+      setTimeout(() => {
+        el.classList.remove('activeItem');
+      }, 1500);
     } else {
       console.warn('Player element not found:', elementId);
     }

@@ -6,11 +6,10 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { filter, take, debounceTime } from 'rxjs/operators';
 
 @Component({
-  selector: 'app-progress-bar',
-  templateUrl: './progress-bar.component.html',
-  styleUrls: ['./progress-bar.component.scss'],
-  standalone: true,
-  imports: [CommonModule],
+    selector: 'app-progress-bar',
+    templateUrl: './progress-bar.component.html',
+    styleUrls: ['./progress-bar.component.scss'],
+    imports: [CommonModule]
 })
 export class ProgressBarComponent implements OnInit {
   @Input() barClass: string = 'gradient';
