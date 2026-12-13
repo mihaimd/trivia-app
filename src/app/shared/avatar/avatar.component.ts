@@ -1,6 +1,5 @@
-import { CommonModule } from '@angular/common';
 import { Component, inject, Input, OnInit } from '@angular/core';
-import { IonAvatar, IonIcon, IonImg, IonSpinner } from '@ionic/angular/standalone';
+import { IonAvatar, IonIcon, IonImg, IonSpinner } from '@ionic/angular';
 import { AuthService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
 import { FirebaseService, UserData } from 'src/app/services/firebase.service';
@@ -13,37 +12,41 @@ import { addIcons } from 'ionicons';
   selector: 'app-avatar',
   templateUrl: './avatar.component.html',
   styleUrls: ['./avatar.component.scss'],
-  standalone: true,
-  imports: [IonAvatar, CommonModule, IonSpinner, IonImg,IonIcon]
+  imports: [IonAvatar, IonSpinner, IonImg, IonIcon],
 })
 export class AvatarComponent implements OnInit {
+  private authService = inject(AuthService);
+  private dataService = inject(DataService);
+
   @Input() currentUser: UserData | undefined;
   @Input() canUpload: boolean = false;
   spinner: boolean = true;
   private firebaseService = inject(FirebaseService);
-  constructor(private authService: AuthService, private dataService: DataService) {
+  constructor() {
     addIcons({ cameraOutline });
     this.currentUser = this.authService.getUserProfileFromLocal();
     this.authService.guestUserSubject.subscribe({
       next: (u) => {
         this.currentUser = this.authService.getUserProfileFromLocal();
-      }
+      },
     });
   }
 
-  ngOnInit() { }
+  ngOnInit() {}
 
   getAvatarUrl(url: string | null) {
     return this.dataService.getAvatarUrl(url);
   }
   getFlagUrl(countryCode: string) {
-    return this.dataService.getFlagUrl(countryCode || AppConstants.DEFAULT_COUNTRY_CODE);
+    return this.dataService.getFlagUrl(
+      countryCode || AppConstants.DEFAULT_COUNTRY_CODE
+    );
   }
 
   imageLoaded() {
     this.spinner = false;
   }
-  
+
   handleImageError() {
     this.spinner = false;
     if (this.currentUser) {
@@ -67,14 +70,21 @@ export class AvatarComponent implements OnInit {
         }
         this.spinner = true;
         const resizedBlob = await this.resizeImage(imageUrl, 800, 800); // Resize to max 800x800 pixels
-        if (resizedBlob == null) { return; }
+        if (resizedBlob == null) {
+          return;
+        }
         const fileName = `${this.currentUser.uid}_${new Date().getTime()}.jpeg`;
-        const uploadResult = await this.firebaseService.uploadToFirebaseBlob(resizedBlob, fileName);
+        const uploadResult = await this.firebaseService.uploadToFirebaseBlob(
+          resizedBlob,
+          fileName
+        );
         if (uploadResult && uploadResult.downloadURL) {
           this.currentUser.photoURL = uploadResult.downloadURL;
           this.authService.saveUserProfileInLocal(this.currentUser);
           if (!this.authService.isGuest(this.currentUser)) {
-            this.firebaseService.updateUser(this.currentUser.uid, { photoURL: uploadResult.downloadURL });
+            this.firebaseService.updateUser(this.currentUser.uid, {
+              photoURL: uploadResult.downloadURL,
+            });
           }
         }
       }
@@ -83,7 +93,11 @@ export class AvatarComponent implements OnInit {
     }
   }
 
-  async resizeImage(imageUri: string, maxWidth: number, maxHeight: number): Promise<Blob | null> {
+  async resizeImage(
+    imageUri: string,
+    maxWidth: number,
+    maxHeight: number
+  ): Promise<Blob | null> {
     const img = new Image();
     img.src = imageUri;
 
@@ -112,13 +126,17 @@ export class AvatarComponent implements OnInit {
 
         ctx?.drawImage(img, 0, 0, width, height);
 
-        canvas.toBlob((blob) => {
-          if (blob) {
-            resolve(blob); // If a valid blob is created, resolve it
-          } else {
-            reject('Failed to create blob');
-          }
-        }, 'image/jpeg', 0.8); // 0.8 is the quality (0 to 1)
+        canvas.toBlob(
+          (blob) => {
+            if (blob) {
+              resolve(blob); // If a valid blob is created, resolve it
+            } else {
+              reject('Failed to create blob');
+            }
+          },
+          'image/jpeg',
+          0.8
+        ); // 0.8 is the quality (0 to 1)
       };
 
       img.onerror = (error) => reject(error);

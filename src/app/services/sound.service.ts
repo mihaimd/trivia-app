@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { DataService } from './data.service';
 
 @Injectable({
@@ -6,8 +6,9 @@ import { DataService } from './data.service';
 })
 export class SoundService {
   private sounds: Record<string, HTMLAudioElement> = {};
+  private dataService = inject(DataService);
 
-  constructor(private dataService: DataService) {
+  constructor() {
     // Preload sounds
     this.sounds['timer'] = new Audio('assets/sounds/timer1.mp3');
     this.sounds['correct'] = new Audio('assets/sounds/correct.mp3');

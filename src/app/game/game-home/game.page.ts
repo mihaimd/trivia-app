@@ -3,27 +3,10 @@ import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   IonContent,
-  IonHeader,
-  IonTitle,
-  IonToolbar,
-  IonIcon,
-  IonAvatar,
-  IonCard,
   IonRow,
   IonCol,
-  IonSelect,
-  IonSelectOption,
-  IonInput,
   IonGrid,
-  IonFooter,
-  IonButtons,
-  IonButton,
-  IonFab,
-  IonFabButton,
-  IonTabBar,
-  IonTabButton,
-  IonLabel,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { createOutline, personCircle, home } from 'ionicons/icons';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -34,44 +17,27 @@ import {
   ChapterInterface,
   GamesInterface,
 } from 'src/app/interfaces/chapter-interface';
-import { ChoiceComponent } from 'src/app/shared/choice/choice.component';
+import { HeaderComponent } from 'src/app/shared/header/header.component';
 
 @Component({
-  selector: 'app-game',
-  templateUrl: './game.page.html',
-  styleUrls: ['./game.page.scss'],
-  standalone: true,
-  imports: [
-    IonContent,
-    IonHeader,
-    IonTitle,
-    IonToolbar,
-    CommonModule,
-    FormsModule,
-    IonIcon,
-    IonAvatar,
-    IonCard,
-    IonRow,
-    IonCol,
-    IonSelect,
-    IonSelectOption,
-    IonInput,
-    IonGrid,
-    IonFooter,
-    IonButtons,
-    IonButton,
-    IonFab,
-    IonFabButton,
-    IonTabBar,
-    IonTabButton,
-    IonLabel,
-    ChoiceComponent,
-  ],
+    selector: 'app-game',
+    templateUrl: './game.page.html',
+    styleUrls: ['./game.page.scss'],
+    imports: [
+        IonContent,
+        CommonModule,
+        FormsModule,
+        IonRow,
+        IonCol,
+        IonGrid,
+        HeaderComponent
+    ]
 })
 export class GamePage implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private location = inject(Location);
+  public dataService = inject(DataService);
   public selectedCampaignId: number = 0;
   public isGameCompleted: boolean = false;
   public chapterId: number = 1;
@@ -82,7 +48,7 @@ export class GamePage implements OnInit {
   public isDisabled: boolean = true;
   public buttonText: string = 'Next';
 
-  constructor(public dataService: DataService) {
+  constructor() {
     addIcons({ createOutline, home, personCircle });
   }
 
@@ -151,7 +117,7 @@ export class GamePage implements OnInit {
     const arrowTop = offsetTop + offsetHeight / 2 - 14;
     this.arrowStyle = {
       top: `${arrowTop}px`,
-      left: '93%',
+      left: '91%',
       display: 'block'
     };
   }

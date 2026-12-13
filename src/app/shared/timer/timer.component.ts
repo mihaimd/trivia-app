@@ -1,4 +1,13 @@
-import { Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges } from '@angular/core'; 
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnInit,
+  Output,
+  SimpleChanges,
+  inject,
+} from '@angular/core';
 import { delay } from 'rxjs';
 import { DataService } from 'src/app/services/data.service';
 import { SoundService } from 'src/app/services/sound.service';
@@ -10,9 +19,12 @@ import { AuthService } from 'src/app/services/auth.service';
   selector: 'app-timer',
   templateUrl: './timer.component.html',
   styleUrls: ['./timer.component.scss'],
-  standalone: true
+  standalone: true,
 })
 export class TimerComponent implements OnInit, OnChanges {
+  private sound = inject(SoundService);
+  private authService = inject(AuthService);
+
   @Input() answerChosen: boolean = false;
   @Input() isRiverQuestion: boolean = false;
   @Input() totalTimeBonus: number = 0;
@@ -23,15 +35,10 @@ export class TimerComponent implements OnInit, OnChanges {
   public totalTime: number = 20;
   private intervalId: any;
 
-  constructor(
-    private sound: SoundService,
-    private authService: AuthService    
-  ) { }
-
   ngOnInit() {
     const currentUser = this.authService.getUserProfileFromLocal();
-    if(currentUser) {
-      if(currentUser.skill == AppConstants.SKILL1) {
+    if (currentUser) {
+      if (currentUser.skill == AppConstants.SKILL1) {
         this.totalTime += 10;
         this.totalTime += this.totalTimeBonus;
       }
@@ -40,8 +47,11 @@ export class TimerComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges) {
-    if(changes) {
-      if(changes['answerChosen'] && changes['answerChosen'].currentValue === true) {
+    if (changes) {
+      if (
+        changes['answerChosen'] &&
+        changes['answerChosen'].currentValue === true
+      ) {
         clearInterval(this.intervalId);
         this.sound.stop('timer');
         this.timeLeft.emit(this.totalTime - this.initTime);
@@ -52,7 +62,7 @@ export class TimerComponent implements OnInit, OnChanges {
   runAnimation() {
     this.intervalId = setInterval(() => {
       this.sound.play('timer');
-      if(this.initTime === this.totalTime) {
+      if (this.initTime === this.totalTime) {
         this.timeUp.emit(true);
         clearInterval(this.intervalId);
         this.sound.stop('timer');

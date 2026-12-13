@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { Auth } from '@angular/fire/auth';
 import {
   Firestore,
@@ -60,13 +60,20 @@ export interface UserData {
   mySeasons?: MySeasons[];
   totalGoldCoins: number;
   isJourneyStarted: boolean;
+  completedCampaigns?: CompletedCampaigns[];
+  completedCampaignIds?: number[];
+  lives: number;
+  infiniteHealthUntil?: number;
 }
 
 @Injectable({
   providedIn: 'root',
 })
 export class FirebaseService {
-  constructor(private firestore: Firestore, private authService: AuthService) { }
+  private firestore = inject(Firestore);
+  private authService = inject(AuthService);
+
+  constructor() { }
   getFbTimestamp() {
     const now = new Date();
     return Timestamp.fromDate(now);
@@ -243,15 +250,14 @@ export class FirebaseService {
     }
     return [] as unknown as Observable<CompletedCampaigns[]>;
   } */
-  getCompletedCampaignsByCurrentUser(): Observable<CompletedCampaigns[]> {
+  getCompletedCampaignsByCurrentUser(): Observable<UserData[]> {
     const user = this.authService.getUserProfileFromLocal();
     if (user && !this.authService.isGuest(user)) {
       const q = query(
-        this.completedCampaignsColRef(),
-        where('uid', '==', user.uid),
-        orderBy('time', 'desc')
+        this.usersColRef(),
+        where('uid', '==', user.uid)
       );
-      return collectionData(q) as Observable<CompletedCampaigns[]>;
+      return collectionData(q) as Observable<UserData[]>;
     }
     return of([]); // Return an observable of an empty array
   }

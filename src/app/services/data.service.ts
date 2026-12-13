@@ -1,15 +1,16 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Injectable, Signal, signal, WritableSignal } from '@angular/core';
-import { BehaviorSubject, map, Observable, of } from 'rxjs';
+import { Injectable, Signal, signal, WritableSignal, effect, inject } from '@angular/core';
+import { BehaviorSubject, map, Observable, ReplaySubject } from 'rxjs';
 import { AppPlayerData, AppSettingInterface, CampaignInterface, Chapter, CompletedCampaigns, CompletedRivers, CompletedRiversQuestions, CurrentCampaignPercentage, Flag, GameLevels, GamesInterface, PercentageWithStars, QuestionInterface } from '../interfaces/chapter-interface';
 import { Message } from '../interfaces/chapter-interface';
 import { AppConstants } from '../shared/constants/app-constants';
 import { environment } from 'src/environments/environment';
 import { UserData } from './firebase.service';
 import { AuthService } from './auth.service';
-import { ModalController } from '@ionic/angular/standalone';
+import { ModalController } from '@ionic/angular';
 import { CountryDropdownComponent } from '../shared/country-dropdown/country-dropdown.component';
 import config from 'capacitor.config';
+import { Subject } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
@@ -18,10 +19,26 @@ import config from 'capacitor.config';
 export class DataService {
   public currentChapter: WritableSignal<Chapter> = signal({ id: 0, campaigns: [] });
   public currentGameInfo: WritableSignal<GamesInterface | undefined> = signal(undefined);
+  public currentLifeProgress: WritableSignal<number> = signal<number>(
+    Math.ceil(Number(localStorage.getItem('savedLifeProgress'))) || 100
+  );
+  public currentPowerProgress: WritableSignal<number> = signal(0);
+  public noOfLives: WritableSignal<number> = signal(0);
+  public time: WritableSignal<number> = signal(1);
+  public counterEnded: WritableSignal<boolean> = signal(false);
   // public currentCampaignQuestions: WritableSignal<QuestionInterface[]> = signal([]);
   public campaignScore: WritableSignal<number> = signal(0);
   public correctNumber: WritableSignal<number> = signal(0);
   public timeBonus: WritableSignal<number> = signal(0);
+  private counterStartedSource = new ReplaySubject<void>(1);
+  private counterEndedSource = new Subject<void>();
+  public counterStarted$ = this.counterStartedSource.asObservable();
+  public counterEnded$ = this.counterEndedSource.asObservable();
+  private timerTickSource = new Subject<number>();
+  public timerTick$ = this.timerTickSource.asObservable();
+  public lifeCounterRunning: WritableSignal<boolean> = signal(false);
+  private rafId: number = 0;
+  private debounceTimeout: any;
   public gameLevels = [
     { level: 0, haveExp: 500 },
     { level: 1, haveExp: 1200 },
@@ -37,11 +54,58 @@ export class DataService {
   syncAppPlayerDataSubject = new BehaviorSubject<boolean>(false);
   syncAppPlayerCompletedRiverDataSubject = new BehaviorSubject<boolean>(false);
   private readonly flagsPath = '../../assets/flags/flags.json';
-  constructor(
-    private http: HttpClient,
-    private authService: AuthService,
-    private modalCtrl: ModalController
-  ) { }
+  private http = inject(HttpClient);
+  private authService = inject(AuthService);
+  private modalCtrl = inject(ModalController);
+
+  constructor() {
+    effect(() => {
+      const progress = this.currentLifeProgress();
+      localStorage.setItem('savedLifeProgress', progress.toString());
+
+      // If health is lost, start/reset the 30s 'silence' timer
+      if (progress <= 99 && !this.lifeCounterRunning()) {
+        this.restartDebounceTimer(progress);
+      }
+    });
+
+    this.revalidateTimer();
+
+  }
+
+  revalidateTimer() {
+  const savedEnd = localStorage.getItem('endTime');
+  if (savedEnd) {
+    const remaining = Math.max(0, Math.floor((Number(savedEnd) - Date.now()) / 1000));
+    
+    if (remaining > 0) {
+      this.counterStartedSource.next();
+      this.time.set(remaining);
+      this.runTimer(); // Resume the visual loop
+    } else {
+      localStorage.removeItem('endTime');
+    }
+  }
+}
+
+  private restartDebounceTimer(progress: number) {
+    // Clear any existing 30s timer (this IS the debounce)
+    if (this.debounceTimeout) clearTimeout(this.debounceTimeout);
+
+    this.debounceTimeout = setTimeout(() => {
+      console.log('30s passed. Starting recovery.');
+      const liveProgress = this.currentLifeProgress(); 
+    
+    if (liveProgress <= 99) {
+      console.log('Starting recovery from LIVE value:', liveProgress);
+      
+      const missing = 100 - liveProgress;
+      const seconds = missing * 2 * 60;
+      
+      this.startCountdown(seconds);
+    }
+    }, 10000);
+  }
 
   public initLocalStorage() {
     this.updateAppPlayerDataToLocal(AppConstants.LK_COMPLETED_CAMPAIGNS, undefined);
@@ -350,10 +414,10 @@ export class DataService {
 
     // Merge questions without duplicate questionId
     const allQuestions = [...localQuestions];
-    questions.forEach((q,qi) => {
+    questions.forEach((q, qi) => {
       const have = allQuestions.some(x => x.questionId === q.questionId);
-      const haveIndex = allQuestions.findIndex((x)=>x.questionId === q.questionId);
-      if (haveIndex>0) {
+      const haveIndex = allQuestions.findIndex((x) => x.questionId === q.questionId);
+      if (haveIndex > 0) {
         allQuestions[haveIndex] = q;
       } else {
         allQuestions.push(q);
@@ -450,6 +514,44 @@ export class DataService {
       default:
         return 0;
     }
+  }
+
+  startCountdown(seconds: number) {
+    const end = Date.now() + seconds * 1000;
+    localStorage.setItem('endTime', String(end));
+    this.counterStartedSource.next();
+    this.runTimer();
+  }
+
+  runTimer() {
+    let lastEmittedSecond = -1; // Track the last second we emitted
+    const tick = () => {
+      const end = Number(localStorage.getItem('endTime'));
+      const remaining = Math.max(0, Math.floor((end - Date.now()) / 1000));
+
+      this.time.set(remaining);
+
+      if (remaining !== lastEmittedSecond) {
+        this.timerTickSource.next(remaining);
+        lastEmittedSecond = remaining;
+      }
+
+      if (remaining > 0) {
+        this.rafId = requestAnimationFrame(tick); // battery-friendly & OS-safe
+      } else {
+        this.stopCounter(); // Auto-stop when done
+      }
+    };
+
+    tick();
+  }
+
+  stopCounter() {
+    cancelAnimationFrame(this.rafId);
+    localStorage.removeItem('endTime');
+    this.time.set(0);
+    this.counterEndedSource.next();
+    this.lifeCounterRunning.set(false);
   }
 
 }

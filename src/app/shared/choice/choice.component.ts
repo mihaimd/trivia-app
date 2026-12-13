@@ -1,26 +1,21 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
-  OnInit,
-  OnChanges,
   Input,
-  SimpleChanges,
   Output,
   EventEmitter,
-  OnDestroy,
+  inject,
 } from '@angular/core';
-import { IonCol, IonRow } from '@ionic/angular/standalone';
 import { AppPlayerData, Campaign, CampaignInterface, GamesInterface } from 'src/app/interfaces/chapter-interface';
 import { DataService } from 'src/app/services/data.service';
 
 @Component({
-  selector: 'app-choice',
-  templateUrl: './choice.component.html',
-  styleUrls: ['./choice.component.scss'],
-  standalone: true,
-  imports: [CommonModule, IonRow, IonCol],
+    selector: 'app-choice',
+    templateUrl: './choice.component.html',
+    styleUrls: ['./choice.component.scss'],
+    imports: [CommonModule]
 })
-export class ChoiceComponent implements OnInit {
+export class ChoiceComponent {
   arrowStyle = {
     top: '-1.5px',
     // left: '0px',
@@ -31,9 +26,9 @@ export class ChoiceComponent implements OnInit {
   @Input() campaigns: CampaignInterface[]=[];
   @Input() gameInfo: GamesInterface|undefined;
   @Output() onSelectOption = new EventEmitter<number>();
+  public dataService = inject(DataService);
 
-
-  constructor(public dataService: DataService) {
+  constructor() {
     // const appPlayerData: AppPlayerData = this.dataService.getAppPlayerDataFromLocal();
     // if(this.campaigns!=undefined){
     //   this.campaigns.map((ci)=>{
@@ -42,7 +37,6 @@ export class ChoiceComponent implements OnInit {
     // }
   }
 
-  ngOnInit() {}
 
   selectOption(gameId: number, id: number) {
     const choiceElement: HTMLElement = document.getElementById(`${gameId}${id}`) as HTMLElement;

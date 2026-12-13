@@ -1,7 +1,10 @@
-import { enableProdMode } from '@angular/core';
+import { enableProdMode, provideZoneChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { RouteReuseStrategy, provideRouter } from '@angular/router';
-import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular/standalone';
+import {
+  IonicRouteStrategy,
+  provideIonicAngular,
+} from '@ionic/angular';
 
 // UPDATE ON 01-OCT-25 START
 import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
@@ -20,15 +23,16 @@ if (environment.production) {
 
 bootstrapApplication(AppComponent, {
   providers: [
+    provideZoneChangeDetection(),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideIonicAngular(),
     provideRouter(routes),
-    
+
     // UPDATE ON 01-OCT-25 START Firebase initialization
     provideFirebaseApp(() => initializeApp(environment.firebase)),
     provideAuth(() => getAuth()),
     provideFirestore(() => getFirestore()),
     // UPDATE ON 01-OCT-25 END Firebase initialization
-    provideHttpClient()
+    provideHttpClient(),
   ],
 });

@@ -11,21 +11,17 @@ import {
   signal,
   OnDestroy,
 } from '@angular/core';
-import { CommonModule, Location } from '@angular/common';
+import { Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   AlertController,
   IonContent,
-  IonHeader,
-  IonTitle,
-  IonToolbar,
   IonGrid,
   IonRow,
   IonCol,
   ModalController,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { Router, ActivatedRoute } from '@angular/router';
-import { GlowDirective } from 'src/app/directives/glow.directive';
 import { DataService } from 'src/app/services/data.service';
 import { addIcons } from 'ionicons';
 import {
@@ -35,6 +31,7 @@ import {
 } from '@angular/cdk/drag-drop';
 import { interval, take, delay } from 'rxjs';
 import { SkillsComponent } from 'src/app/shared/skills/skills.component';
+import { ModalComponent } from 'src/app/shared/modal/modal.component';
 import {
   AppPlayerData,
   ChapterInterface,
@@ -46,27 +43,30 @@ import { AppConstants } from 'src/app/shared/constants/app-constants';
 import { LevelupComponent } from 'src/app/shared/levelup/levelup.component';
 import { FirebaseService, UserData } from 'src/app/services/firebase.service';
 import { AuthService } from 'src/app/services/auth.service';
-import { AdLoadInfo, AdMob, AdOptions, InterstitialAdPluginEvents } from '@capacitor-community/admob';
+import {
+  AdLoadInfo,
+  AdMob,
+  AdOptions,
+  InterstitialAdPluginEvents,
+} from '@capacitor-community/admob';
 import { environment } from 'src/environments/environment';
-
+import { ProgressBarComponent } from 'src/app/shared/progress-bar/progress-bar.component';
+import { HeaderComponent } from 'src/app/shared/header/header.component';
 
 @Component({
   selector: 'app-campain0',
   templateUrl: './campain0.page.html',
   styleUrls: ['./campain0.page.scss'],
-  standalone: true,
   imports: [
     IonContent,
-    IonHeader,
-    IonTitle,
-    IonToolbar,
     IonGrid,
     IonRow,
     IonCol,
-    CommonModule,
     FormsModule,
     DragDropModule,
-    GlowDirective,
+    ProgressBarComponent,
+    HeaderComponent,
+    IonGrid,
   ],
 })
 export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
@@ -77,6 +77,10 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private location = inject(Location);
   public dataService = inject(DataService);
+  private alertController = inject(AlertController);
+  private modalCtrl = inject(ModalController);
+  private firebaseService = inject(FirebaseService);
+  private authService = inject(AuthService);
   private chapterId: number = 1;
   private gameId: number = 1;
   private campaignId: number = 0;
@@ -101,17 +105,17 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('star2') star2!: ElementRef;
   @ViewChild('star3') star3!: ElementRef;
 
-  constructor(
-    private alertController: AlertController,
-    private modalCtrl: ModalController,
-    private firebaseService: FirebaseService,
-    private authService: AuthService
-  ) {
+  constructor() {
     effect((): void => {
       this.dataService.campaignScore();
     });
     this.appPlayerData = this.dataService.getAppPlayerDataFromLocal();
-    this.currentUser = this.authService.getUserProfileFromLocal();    
+    this.currentUser = this.authService.getUserProfileFromLocal();
+    setTimeout(async () => {
+      if (this.dataService.currentLifeProgress() <= 0) {
+        this.openModal();
+      }
+    }, 1000);
   }
 
   ngOnInit() {
@@ -120,20 +124,28 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
     this.gameId = parseInt(XPARAMS['gameId']);
     this.campaignId = parseInt(XPARAMS['campaignId']);
     this.starScreen = XPARAMS['starScreen'] === 'true';
-    this.dataService.calculatePercentageOfCurrentCampaign(this.campaignId).then((currentCampaignPercentage) => {
-      this.currentCampaignPercentage = currentCampaignPercentage;
-      const visitedQuestions = JSON.parse(localStorage.getItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS) || '[]');
-      this.questions = this.currentCampaignPercentage.questions.filter((q) => !visitedQuestions.includes(q.id));
-      this.droppedOnTarget = this.questions.length;
-      if (this.starScreen) { this.triggerProgress(); }
-    });
+    this.dataService
+      .calculatePercentageOfCurrentCampaign(this.campaignId)
+      .then((currentCampaignPercentage) => {
+        this.currentCampaignPercentage = currentCampaignPercentage;
+        const visitedQuestions = JSON.parse(
+          localStorage.getItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS) || '[]'
+        );
+        this.questions = this.currentCampaignPercentage.questions.filter(
+          (q) => !visitedQuestions.includes(q.id)
+        );
+        this.droppedOnTarget = this.questions.length;
+        if (this.starScreen) {
+          this.triggerProgress();
+        }
+      });
   }
 
   onDragMoved(event: CdkDragMove, points: any) {
     const isOverlap = this.checkOverlap(
       event.source.element.nativeElement,
       this.target.nativeElement
-    );    
+    );
     isOverlap
       ? this.target.nativeElement.classList.add('shake')
       : this.target.nativeElement.classList.remove('shake');
@@ -155,16 +167,16 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
       if (qId) {
         this.droppedOnTarget === this.draggable.length
           ? this.questionDetail(
-            this.gameId,
-            this.campaignId,
-            parseInt(qId, 10),
-            true
-          )
+              this.gameId,
+              this.campaignId,
+              parseInt(qId, 10),
+              true
+            )
           : this.questionDetail(
-            this.gameId,
-            this.campaignId,
-            parseInt(qId, 10)
-          );
+              this.gameId,
+              this.campaignId,
+              parseInt(qId, 10)
+            );
       }
 
       // You can trigger logic here: drop zone logic, emit event, etc.
@@ -189,8 +201,16 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
     id: number,
     last: boolean = false
   ) {
-    const visitedQuestions = JSON.parse(localStorage.getItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS) || '[]');
-    if (visitedQuestions.includes(id) == false) { visitedQuestions.push(id); localStorage.setItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS, JSON.stringify(visitedQuestions)); }
+    const visitedQuestions = JSON.parse(
+      localStorage.getItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS) || '[]'
+    );
+    if (visitedQuestions.includes(id) == false) {
+      visitedQuestions.push(id);
+      localStorage.setItem(
+        AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS,
+        JSON.stringify(visitedQuestions)
+      );
+    }
     this.router.navigate(
       ['tabs/home/q-detail', '1', gameId, campaignId, id, last, false],
       { replaceUrl: true }
@@ -207,8 +227,9 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
     }, 1000);
   }
 
-  async ngAfterViewInit(): Promise<void> {    
+  async ngAfterViewInit(): Promise<void> {
     if (this.starScreen) {
+      this.backToStory();
       interval(60) // every 200ms
         .pipe(take(this.dataService.campaignScore() + 1)) // emit 21 numbers (0 to 20)
         .subscribe((val) => (this.currentExperience = val));
@@ -226,12 +247,16 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
       this.showAd();
       localStorage.removeItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS);
       setTimeout(() => {
-        const OBTAIN_PERCENTAGE = this.currentCampaignPercentage?.obtainPercentage || 0;
+        const OBTAIN_PERCENTAGE =
+          this.currentCampaignPercentage?.obtainPercentage || 0;
         if (OBTAIN_PERCENTAGE >= 75) {
           this.star1.nativeElement.classList.add('star__1');
           this.star2.nativeElement.classList.add('star__2');
           this.star3.nativeElement.classList.add('star__3');
-          if (this.currentUser && this.currentUser.skill == AppConstants.SKILL1) {
+          if (
+            this.currentUser &&
+            this.currentUser.skill == AppConstants.SKILL1
+          ) {
             this.showLevelUpDailog();
           }
         } else if (OBTAIN_PERCENTAGE >= 50) {
@@ -249,22 +274,58 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
       });
     }
   }
-  
+
+  backToStory2() {
+    if (
+      this.currentUser &&
+      this.dataService.reachingLevel(this.currentUser.exp) >=
+        AppConstants.SKILL_UNLOCK_LEVEL
+    ) {
+      this.openSkillModal()
+        .then((res) => {
+          this.router.navigate(
+            [`tabs/home/game`, this.chapterId, this.gameId],
+            { replaceUrl: true }
+          );
+        })
+        .catch((reason: any) => {
+          this.router.navigate(
+            [`tabs/home/game`, this.chapterId, this.gameId],
+            { replaceUrl: true }
+          );
+        });
+    } else {
+      this.router.navigate([`tabs/home/game`, this.chapterId, this.gameId], {
+        replaceUrl: true,
+      });
+    }
+  }
+
   async backToStory() {
-    const exp = this.dataService.campaignScore();
+    const exp = this.dataService.campaignScore() + this.dataService.timeBonus();
     this.dataService.getChapterByIdFromJsonFile(this.chapterId).subscribe({
       next: async (response: any) => {
         if (response) {
           this.chapterInfo = response;
           if (this.chapterInfo != undefined) {
-            const game = this.chapterInfo.games.find((game) => game.gameId == this.gameId);
+            const game = this.chapterInfo.games.find(
+              (game) => game.gameId == this.gameId
+            );
             if (game != undefined) {
               if (this.appPlayerData.completedCampaignsIds != undefined) {
-                this.isGameCompleted = game.campaigns.filter((c) => this.appPlayerData.completedCampaignsIds.includes(c.id)).length == game.campaigns.length;
+                this.isGameCompleted =
+                  game.campaigns.filter((c) =>
+                    this.appPlayerData.completedCampaignsIds.includes(c.id)
+                  ).length == game.campaigns.length;
               }
-              const campaign = game.campaigns.find((c) => c.id == this.campaignId);
+              const campaign = game.campaigns.find(
+                (c) => c.id == this.campaignId
+              );
               if (campaign != undefined) {
-                const CCCP = await this.dataService.calculatePercentageOfCurrentCampaign(this.campaignId);
+                const CCCP =
+                  await this.dataService.calculatePercentageOfCurrentCampaign(
+                    this.campaignId
+                  );
                 const updateCompletedCampaigns: CompletedCampaigns = {
                   id: this.campaignId,
                   chapterId: this.chapterId,
@@ -277,17 +338,41 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
                   totalPoints: CCCP.totalPoints,
                   time: new Date().getTime(),
                 };
-                this.dataService.updateAppPlayerDataToLocal(AppConstants.LK_COMPLETED_CAMPAIGNS, updateCompletedCampaigns);
+                this.dataService.updateAppPlayerDataToLocal(
+                  AppConstants.LK_COMPLETED_CAMPAIGNS,
+                  updateCompletedCampaigns
+                );
+                const updatedLocalCampaigns: CompletedCampaigns[] =
+                  this.dataService.getAppPlayerDataFromLocal()
+                    .completedCampaigns;
+                const updatedLocalCampaignIds: number[] =
+                  this.dataService.getAppPlayerDataFromLocal()
+                    .completedCampaignsIds;
                 if (this.currentUser) {
-                  this.currentUser.exp = this.currentUser.exp + updateCompletedCampaigns.exp;
-                  this.currentUser.level = this.dataService.reachingLevel(this.currentUser.exp);
-                  this.currentUser.lastActive = this.firebaseService.getFbTimestamp();
-                  this.currentUser.timeBonus = this.currentUser.timeBonus + updateCompletedCampaigns.timeBonus;
+                  this.currentUser.exp =
+                    this.currentUser.exp + updateCompletedCampaigns.exp;
+                  this.currentUser.level = this.dataService.reachingLevel(
+                    this.currentUser.exp
+                  );
+                  this.currentUser.lastActive =
+                    this.firebaseService.getFbTimestamp();
+                  this.currentUser.timeBonus =
+                    this.currentUser.timeBonus +
+                    updateCompletedCampaigns.timeBonus;
                   this.currentUser.isJourneyStarted = true;
+                  this.currentUser.completedCampaigns = updatedLocalCampaigns;
+                  this.currentUser.completedCampaignIds =
+                    updatedLocalCampaignIds;
                   this.authService.saveUserProfileInLocal(this.currentUser);
                   if (!this.authService.isGuest(this.currentUser)) {
-                    await this.firebaseService.updateUser(this.currentUser.uid, this.currentUser).then(()=>this.isClickedContinue=false).catch((err:any)=>{ console.error('ERR_IN_UPDATE_USER::',err); this.isClickedContinue=false; });
-                    await this.firebaseService.updateCompletedCampaignsByUid(this.currentUser.uid, updateCompletedCampaigns);
+                    await this.firebaseService
+                      .updateUser(this.currentUser.uid, this.currentUser)
+                      .then(() => (this.isClickedContinue = false))
+                      .catch((err: any) => {
+                        console.error('ERR_IN_UPDATE_USER::', err);
+                        this.isClickedContinue = false;
+                      });
+                    // await this.firebaseService.updateCompletedCampaignsByUid(this.currentUser.uid, updateCompletedCampaigns);
                   }
                   this.initWritableSignal();
                 }
@@ -307,15 +392,6 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
     if (this.isGameCompleted) {
       this.gameId += 1;
     }
-    if (this.currentUser && this.dataService.reachingLevel(this.currentUser.exp) >= AppConstants.SKILL_UNLOCK_LEVEL) {
-      this.openSkillModal().then((res)=>{
-        this.router.navigate([`tabs/home/game`, this.chapterId, this.gameId], { replaceUrl: true });
-      }).catch((reason:any)=>{
-        this.router.navigate([`tabs/home/game`, this.chapterId, this.gameId], { replaceUrl: true });
-      });
-    } else {
-      this.router.navigate([`tabs/home/game`, this.chapterId, this.gameId], { replaceUrl: true });
-    }
   }
 
   async openSkillModal(): Promise<any> {
@@ -334,7 +410,9 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
             if (this.authService.isGuest(this.currentUser)) {
               this.authService.saveUserProfileInLocal(this.currentUser);
             } else {
-              this.firebaseService.updateUser(this.currentUser.uid, { skill: data });
+              this.firebaseService.updateUser(this.currentUser.uid, {
+                skill: data,
+              });
             }
           }
         }
@@ -342,6 +420,18 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
       }
     }
     return null;
+  }
+
+  async openModal(): Promise<any> {
+    const modal = await this.modalCtrl.create({
+      component: ModalComponent,
+      cssClass: '',
+    });
+    modal.present();
+    const { data } = await modal.onWillDismiss();
+    if (data.path) {
+      this.router.navigate([data.path], { replaceUrl: true });
+    }
   }
 
   async exitCampaign() {
@@ -370,6 +460,76 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
     await alert.present();
   }
 
+  async strike(type: string) {
+    const alertButtons = [
+      {
+        text: 'CANCEL',
+        role: 'cancel',
+        cssClass: 'ask-btn-success',
+      },
+      {
+        text: 'CONFIRM',
+        role: 'confirm',
+        cssClass: 'ask-btn-danger',
+        handler: () => {
+          this.dataService.campaignScore.update(
+            (n) =>
+              n +
+              (type === 'normal'
+                ? AppConstants.NORMAL_HIT
+                : type === 'special'
+                ? AppConstants.SPECIAL_HIT
+                : AppConstants.CRITICAL_HIT)
+          );
+          this.dataService.currentPowerProgress.set(0);
+          if (this.currentUser) {
+            this.currentUser.exp =
+              this.currentUser!.exp +
+              (type === 'normal'
+                ? AppConstants.NORMAL_HIT
+                : type === 'special'
+                ? AppConstants.SPECIAL_HIT
+                : AppConstants.CRITICAL_HIT);
+            if (this.authService.isGuest(this.currentUser)) {
+              this.authService.saveUserProfileInLocal(this.currentUser);
+            } else {
+              this.authService.saveUserProfileInLocal(this.currentUser);
+              this.firebaseService.updateUser(this.currentUser.uid, {
+                exp: this.currentUser.exp,
+              });
+            }
+          }
+
+          const currentLifeProgress = this.dataService.currentLifeProgress();
+          if (currentLifeProgress < 100) {
+            if (this.dataService.currentLifeProgress() + 50 > 100) {
+              this.dataService.currentLifeProgress.set(100);
+            } else {
+              this.dataService.currentLifeProgress.update((n) => n + 50);
+            }
+          }
+        },
+      },
+    ];
+    const alert = await this.alertController.create({
+      header:
+        type === 'normal'
+          ? 'Normal strike 🚸'
+          : type === 'special'
+          ? 'Special strike 🚸'
+          : 'Critical strike 🚸',
+      message:
+        type === 'normal'
+          ? '+ 50 XP!'
+          : type === 'special'
+          ? '+ 150 XP!'
+          : '+ 250 XP!',
+      buttons: alertButtons,
+      mode: 'ios',
+    });
+    await alert.present();
+  }
+
   async showLevelUpDailog(): Promise<any> {
     const modal = await this.modalCtrl.create({
       component: LevelupComponent,
@@ -387,14 +547,35 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async interstitial(): Promise<void> {
-    AdMob.addListener(InterstitialAdPluginEvents.Loaded, (info: AdLoadInfo) => { });
+    AdMob.addListener(
+      InterstitialAdPluginEvents.Loaded,
+      (info: AdLoadInfo) => {}
+    );
 
     const options: AdOptions = {
-      adId: environment.admob.androidInterstitialAdUnitId
+      adId: environment.admob.androidInterstitialAdUnitId,
     };
     await AdMob.prepareInterstitial(options);
     await AdMob.showInterstitial();
   }
 
-  ngOnDestroy(): void { }
+  prBarTapped(event: string) {
+    console.log('progress bar tapped event:', event);
+    if (
+      event === 'power' &&
+      this.dataService.currentPowerProgress() >= 40 &&
+      this.dataService.currentPowerProgress() < 60
+    ) {
+      this.strike('normal');
+    } else if (
+      this.dataService.currentPowerProgress() >= 60 &&
+      this.dataService.currentPowerProgress() < 80
+    ) {
+      this.strike('special');
+    } else if (this.dataService.currentPowerProgress() >= 80) {
+      this.strike('critical');
+    }
+  }
+
+  ngOnDestroy(): void {}
 }
