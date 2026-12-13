@@ -15,23 +15,9 @@ import { createOutline, personCircle, home } from 'ionicons/icons';
 import { Router, ActivatedRoute } from '@angular/router';
 import {
   IonContent,
-  IonHeader,
-  IonTitle,
-  IonToolbar,
-  IonIcon,
-  IonAvatar,
-  IonCard,
   IonRow,
   IonCol,
-  IonSelect,
-  IonSelectOption,
-  IonInput,
   IonGrid,
-  IonFooter,
-  IonButtons,
-  IonButton,
-  IonFab,
-  IonFabButton,
 } from '@ionic/angular';
 import { ChoiceComponent } from 'src/app/shared/choice/choice.component';
 import { DataService } from 'src/app/services/data.service';
@@ -48,24 +34,10 @@ import {
   styleUrls: ['./game0.page.scss'],
   imports: [
     IonContent,
-    IonHeader,
-    IonTitle,
-    IonToolbar,
     FormsModule,
-    IonIcon,
-    IonAvatar,
-    IonCard,
     IonRow,
     IonCol,
-    IonSelect,
-    IonSelectOption,
-    IonInput,
     IonGrid,
-    IonFooter,
-    IonButtons,
-    IonButton,
-    IonFab,
-    IonFabButton,
     ChoiceComponent,
   ],
 })

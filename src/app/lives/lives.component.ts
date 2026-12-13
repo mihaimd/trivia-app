@@ -1,15 +1,9 @@
 import { Component, OnInit, inject } from '@angular/core';
 
 import {
-  IonItem,
-  IonLabel,
-  IonButton,
   IonHeader,
   IonTitle,
   IonToolbar,
-  IonSpinner,
-  IonChip,
-  IonAvatar,
   IonRow,
   IonGrid,
   IonCol,
@@ -29,15 +23,9 @@ import { filter, take } from 'rxjs/operators';
   templateUrl: './lives.component.html',
   styleUrls: ['./lives.component.scss'],
   imports: [
-    IonItem,
-    IonLabel,
-    IonButton,
     IonHeader,
     IonTitle,
     IonToolbar,
-    IonSpinner,
-    IonChip,
-    IonAvatar,
     IonRow,
     IonGrid,
     IonCol,

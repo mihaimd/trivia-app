@@ -1,23 +1,27 @@
 import { Component, Input, inject } from '@angular/core';
 import { ModalController } from '@ionic/angular';
-import { IonHeader, IonToolbar, IonTitle, IonButton, IonButtons, IonContent } from '@ionic/angular';
+import {
+  IonContent,
+} from '@ionic/angular';
 import { Router } from '@angular/router';
-import {  HeaderComponent } from '../header/header.component';
+import { HeaderComponent } from '../header/header.component';
 
 @Component({
-    selector: 'app-modal',
-    templateUrl: './modal.component.html',
-    styleUrls: ['./modal.component.scss'],
-    imports: [IonHeader, IonToolbar, IonTitle, IonButton, IonContent, IonButtons, HeaderComponent],
-    providers: [ModalController]
+  selector: 'app-modal',
+  templateUrl: './modal.component.html',
+  styleUrls: ['./modal.component.scss'],
+  imports: [
+    IonContent,
+    HeaderComponent,
+  ],
+  providers: [ModalController],
 })
 export class ModalComponent {
-
   @Input() text: string = '';
   private modalCtrl = inject(ModalController);
   private router = inject(Router);
 
-  constructor() { }
+  constructor() {}
   close() {
     this.modalCtrl.dismiss();
   }

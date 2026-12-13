@@ -1,24 +1,7 @@
 import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
-import {
-  IonContent,
-  IonHeader,
-  IonTitle,
-  IonToolbar,
-  IonCard,
-  IonCardTitle,
-  IonCardContent,
-  IonFooter,
-  IonFab,
-  IonFabButton,
-  IonIcon,
-  IonButtons,
-  IonButton,
-  AlertController,
-  Platform,
-} from '@ionic/angular';
-import { AnswersComponent } from '../shared/answers/answers.component';
+import { IonContent } from '@ionic/angular';
 import { DataService } from '../services/data.service';
 import { addIcons } from 'ionicons';
 import {
@@ -48,20 +31,7 @@ import { User } from 'firebase/auth';
   styleUrls: ['./q-detail.page.scss'],
   imports: [
     IonContent,
-    IonHeader,
-    IonTitle,
-    IonToolbar,
     FormsModule,
-    IonCard,
-    IonCardTitle,
-    IonCardContent,
-    AnswersComponent,
-    IonFooter,
-    IonFab,
-    IonFabButton,
-    IonIcon,
-    IonButtons,
-    IonButton,
   ],
 })
 export class QDetailPage implements OnInit, OnDestroy {

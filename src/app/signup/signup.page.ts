@@ -4,15 +4,9 @@ import { FormsModule } from '@angular/forms';
 import {
   AlertController,
   IonAvatar,
-  IonButton,
-  IonCard,
-  IonCardContent,
   IonContent,
-  IonHeader,
   IonIcon,
   IonSpinner,
-  IonTitle,
-  IonToolbar,
   MenuController,
 } from '@ionic/angular';
 import { AuthService } from '../services/auth.service';
@@ -34,14 +28,8 @@ import { Geolocation } from '@capacitor/geolocation';
   styleUrls: ['./signup.page.scss'],
   imports: [
     IonContent,
-    IonHeader,
-    IonTitle,
-    IonToolbar,
-    IonCard,
-    IonButton,
     IonIcon,
     IonAvatar,
-    IonCardContent,
     FormsModule,
     IonSpinner,
   ],

@@ -10,16 +10,8 @@
           >
             @if (player) {
             <app-avatar [currentUser]="player"></app-avatar>
-            }
-            <!-- <ion-avatar class="profile-image">
-            <img *ngIf="player" [src]="player.photoURL" alt="Player Profile">
-            <img *ngIf="player" class="flag" [src]="player.flagURL">
-          </ion-avatar> -->
-            @if (player) {
             <h2 class="text-light f700 m-1">{{ player.displayName }}</h2>
-            } @if (player) {
             <ion-text style="color: yellow">{{ player.exp }}</ion-text>
-            } @if (player) {
             <ion-text class="text-light">Level {{ player.level }}</ion-text>
             }
           </div>

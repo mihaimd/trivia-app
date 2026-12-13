@@ -16,16 +16,12 @@ import { FormsModule } from '@angular/forms';
 import {
   AlertController,
   IonContent,
-  IonHeader,
-  IonTitle,
-  IonToolbar,
   IonGrid,
   IonRow,
   IonCol,
   ModalController,
 } from '@ionic/angular';
 import { Router, ActivatedRoute } from '@angular/router';
-import { GlowDirective } from 'src/app/directives/glow.directive';
 import { DataService } from 'src/app/services/data.service';
 import { addIcons } from 'ionicons';
 import {
@@ -63,15 +59,11 @@ import { HeaderComponent } from 'src/app/shared/header/header.component';
   styleUrls: ['./campain0.page.scss'],
   imports: [
     IonContent,
-    IonHeader,
-    IonTitle,
-    IonToolbar,
     IonGrid,
     IonRow,
     IonCol,
     FormsModule,
     DragDropModule,
-    GlowDirective,
     ProgressBarComponent,
     HeaderComponent,
     IonGrid,

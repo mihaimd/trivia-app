@@ -3,26 +3,9 @@ import { CommonModule, Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   IonContent,
-  IonHeader,
-  IonTitle,
-  IonToolbar,
-  IonIcon,
-  IonAvatar,
-  IonCard,
   IonRow,
   IonCol,
-  IonSelect,
-  IonSelectOption,
-  IonInput,
   IonGrid,
-  IonFooter,
-  IonButtons,
-  IonButton,
-  IonFab,
-  IonFabButton,
-  IonTabBar,
-  IonTabButton,
-  IonLabel,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { createOutline, personCircle, home } from 'ionicons/icons';
@@ -34,7 +17,6 @@ import {
   ChapterInterface,
   GamesInterface,
 } from 'src/app/interfaces/chapter-interface';
-import { ChoiceComponent } from 'src/app/shared/choice/choice.component';
 import { HeaderComponent } from 'src/app/shared/header/header.component';
 
 @Component({
@@ -43,29 +25,11 @@ import { HeaderComponent } from 'src/app/shared/header/header.component';
     styleUrls: ['./game.page.scss'],
     imports: [
         IonContent,
-        IonHeader,
-        IonTitle,
-        IonToolbar,
         CommonModule,
         FormsModule,
-        IonIcon,
-        IonAvatar,
-        IonCard,
         IonRow,
         IonCol,
-        IonSelect,
-        IonSelectOption,
-        IonInput,
         IonGrid,
-        IonFooter,
-        IonButtons,
-        IonButton,
-        IonFab,
-        IonFabButton,
-        IonTabBar,
-        IonTabButton,
-        IonLabel,
-        ChoiceComponent,
         HeaderComponent
     ]
 })

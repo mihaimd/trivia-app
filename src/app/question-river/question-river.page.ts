@@ -3,29 +3,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
   IonContent,
-  IonHeader,
-  IonTitle,
-  IonToolbar,
   IonRefresher,
   IonRefresherContent,
   RefresherCustomEvent,
-  IonCard,
-  IonCardHeader,
-  IonCardTitle,
-  IonCardSubtitle,
-  IonCardContent,
-  IonFooter,
-  IonFab,
-  IonFabButton,
   IonIcon,
-  IonInfiniteScroll,
-  IonInfiniteScrollContent,
-  InfiniteScrollCustomEvent,
-  IonButton,
-  IonButtons,
   IonSpinner,
   AlertController,
-  IonModal,
 } from '@ionic/angular';
 import { DataService } from '../services/data.service';
 import { Router } from '@angular/router';
@@ -66,28 +49,12 @@ import { PluginListenerHandle } from '@capacitor/core';
     styleUrls: ['./question-river.page.scss'],
     imports: [
         IonContent,
-        IonHeader,
-        IonTitle,
-        IonToolbar,
         CommonModule,
         FormsModule,
         IonRefresher,
         IonRefresherContent,
-        IonCard,
-        IonCardHeader,
-        IonCardTitle,
-        IonCardSubtitle,
-        IonCardContent,
-        IonFooter,
-        IonFab,
-        IonFabButton,
         IonIcon,
-        IonInfiniteScroll,
-        IonInfiniteScrollContent,
-        IonButton,
-        IonButtons,
-        IonSpinner,
-        IonModal
+        IonSpinner
     ]
 })
 export class QuestionRiverPage implements OnInit, OnDestroy {
@@ -223,12 +190,6 @@ export class QuestionRiverPage implements OnInit, OnDestroy {
     }, 3000);
   }
 
-  onIonInfinite(e: InfiniteScrollCustomEvent) {
-    // setTimeout(() => {
-    //   // Logic you want to run after 3 seconds    
-    //   e.target.complete();
-    // }, 3000);
-  }
   selectedQuestion: QuestionInterface | undefined;
   async questionDetail(question: QuestionInterface, tryAgainType: string) {
     this.showAd();

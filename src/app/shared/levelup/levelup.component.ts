@@ -1,15 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import {
-  IonButton,
-  IonCard,
-  IonCardContent,
-  IonCardHeader,
-  IonCardTitle,
   IonContent,
-  IonHeader,
-  IonIcon,
-  IonTitle,
-  IonToolbar,
   ModalController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
@@ -21,16 +12,7 @@ import { AuthService } from 'src/app/services/auth.service';
   templateUrl: './levelup.component.html',
   styleUrls: ['./levelup.component.scss'],
   imports: [
-    IonHeader,
-    IonToolbar,
-    IonTitle,
     IonContent,
-    IonCard,
-    IonCardHeader,
-    IonCardTitle,
-    IonCardContent,
-    IonButton,
-    IonIcon,
   ],
 })
 export class LevelupComponent implements OnInit {

@@ -1,7 +1,6 @@
 import {
   Component,
   EventEmitter,
-  Input,
   OnInit,
   Output,
   inject,
@@ -14,10 +13,8 @@ import {
   IonContent,
   IonHeader,
   IonItem,
-  IonLabel,
   IonList,
   IonModal,
-  IonRadio,
   IonSearchbar,
   IonTitle,
   IonToolbar,
@@ -43,10 +40,8 @@ import { AppConstants } from '../constants/app-constants';
     IonSearchbar,
     IonTitle,
     IonToolbar,
-    IonLabel,
     IonModal,
     IonAvatar,
-    IonRadio,
   ],
 })
 export class CountryDropdownComponent implements OnInit {

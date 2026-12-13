@@ -1,19 +1,11 @@
-import { Component, OnInit, ViewChild, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import {
-  IonContent,
-  IonHeader,
-  IonTitle,
-  IonToolbar,
   IonTabs,
   IonTabBar,
   IonTabButton,
   IonLabel,
-  IonIcon,
-  IonFab,
-  IonFabButton,
-  IonRouterOutlet,
 } from '@ionic/angular';
 import { Router } from '@angular/router';
 import { addIcons } from 'ionicons';
@@ -36,22 +28,14 @@ import { SoundService } from '../services/sound.service';
   templateUrl: './tabs.page.html',
   styleUrls: ['./tabs.page.scss'],
   imports: [
-    IonContent,
-    IonHeader,
-    IonTitle,
-    IonToolbar,
     IonTabs,
     IonTabBar,
     IonTabButton,
     IonLabel,
-    IonIcon,
-    IonFab,
-    IonFabButton,
     FormsModule,
-    IonRouterOutlet,
   ],
 })
-export class TabsPage implements OnInit {
+export class TabsPage {
   private router = inject(Router);
   private sound = inject(SoundService);
 
@@ -69,8 +53,6 @@ export class TabsPage implements OnInit {
     });
   }
 
-  ngOnInit() {}
-  onFabClick() {}
   animateTabClick(m: number, event: MouseEvent) {
     localStorage.removeItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS);
     localStorage.setItem(AppConstants.LK_ACTIVE_MENU, `${m}`);

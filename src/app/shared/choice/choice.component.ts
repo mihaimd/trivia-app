@@ -1,16 +1,11 @@
 import { CommonModule } from '@angular/common';
 import {
   Component,
-  OnInit,
-  OnChanges,
   Input,
-  SimpleChanges,
   Output,
   EventEmitter,
-  OnDestroy,
   inject,
 } from '@angular/core';
-import { IonCol, IonRow } from '@ionic/angular';
 import { AppPlayerData, Campaign, CampaignInterface, GamesInterface } from 'src/app/interfaces/chapter-interface';
 import { DataService } from 'src/app/services/data.service';
 
@@ -18,9 +13,9 @@ import { DataService } from 'src/app/services/data.service';
     selector: 'app-choice',
     templateUrl: './choice.component.html',
     styleUrls: ['./choice.component.scss'],
-    imports: [CommonModule, IonRow, IonCol]
+    imports: [CommonModule]
 })
-export class ChoiceComponent implements OnInit {
+export class ChoiceComponent {
   arrowStyle = {
     top: '-1.5px',
     // left: '0px',
@@ -42,7 +37,6 @@ export class ChoiceComponent implements OnInit {
     // }
   }
 
-  ngOnInit() {}
 
   selectOption(gameId: number, id: number) {
     const choiceElement: HTMLElement = document.getElementById(`${gameId}${id}`) as HTMLElement;
