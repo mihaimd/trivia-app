@@ -16,7 +16,9 @@
   },
   "overrides": {
     "sharp": "^0.35.5",
-    "tar": "^7.5.4"
+    "tar": ">=8.0.2",
+    "websocket-driver": "^0.8.3",
+    "@grpc/grpc-js": "^1.13.6"
   },
   "private": true,
   "dependencies": {
