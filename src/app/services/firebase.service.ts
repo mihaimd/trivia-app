@@ -461,6 +461,26 @@ export class FirebaseService {
     );
   }
 
+  getFutureSeasons(): Observable<Seasons | undefined> {
+    const now = Timestamp.now();
+    const q = query(
+      this.seasonsColRef(),
+      where('startDate', '>', now),
+      orderBy('startDate', 'asc'),
+      limit(1)
+    );
+
+    return from(getDocs(q)).pipe(
+      map((snapshot: QuerySnapshot<DocumentData>) => {
+        if (!snapshot.empty) {
+          const doc = snapshot.docs[0];
+          return { id: doc.id, ...doc.data() } as Seasons;
+        }
+        return undefined;
+      })
+    );
+  }
+
   getUserAvailableQuestions(season: Seasons): number {
     const start = season.startDate.toDate();
     const now = new Date();

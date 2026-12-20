@@ -156,6 +156,7 @@ export interface UserAnswerd {
 export interface MySeasons {
   id: string;
   startDate: number;
+  enrolled?: boolean;
 }
 
 export interface Flag {

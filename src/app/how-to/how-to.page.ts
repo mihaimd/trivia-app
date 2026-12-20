@@ -8,10 +8,8 @@ import {
   IonHeader,
   IonTitle,
   IonToolbar,
-  IonButton,
   IonButtons,
   IonMenuButton,
-  IonModal,
   AlertController,
 } from '@ionic/angular';
 import {
@@ -36,10 +34,8 @@ import { Seasons } from '../interfaces/chapter-interface';
     IonToolbar,
     CommonModule,
     FormsModule,
-    IonButton,
     IonButtons,
     IonMenuButton,
-    IonModal,
   ],
 })
 export class HowToPage implements OnInit {
@@ -49,7 +45,8 @@ export class HowToPage implements OnInit {
   readonly router = inject(Router);
   private readonly alertController = inject(AlertController);
   isModalOpen: boolean = false;
-  public currentSeason: Seasons | undefined;
+  public activeSeason: Seasons | undefined;
+  public futureSeason: Seasons | undefined;
   private currentUser: UserData | undefined;
   constructor() {
     addIcons({ personCircleOutline, cameraOutline, home, heart, logoIonic });
@@ -59,84 +56,93 @@ export class HowToPage implements OnInit {
     this.currentUser = this.authService.getUserProfileFromLocal();
     this.firebaseService.getActiveSeason().subscribe((season) => {
       if (season) {
-        this.currentSeason = season;
+        this.activeSeason = season;
+      }
+    });
+
+    this.firebaseService.getFutureSeasons().subscribe((season) => {
+      if (season) {
+        this.futureSeason = season;
       }
     });
   }
 
   async goToQuestions(): Promise<void> {
     if (this.currentUser) {
-      if (this.currentUser.isChallengeStart) {
-        if (this.currentSeason) {
-          if (
-            this.currentUser.mySeasons &&
-            this.currentUser.mySeasons.length > 0
-          ) {
-            const MYS = this.currentUser.mySeasons.find(
-              (s) => s.id == this.currentSeason?.id
-            );
-            console.log('here');
-            if (MYS === undefined) {
-              this.currentUser.mySeasons.push({
-                id: this.currentSeason?.id,
-                startDate: new Date().getTime(),
-              });
-            }
-          } else {
-            this.currentUser.mySeasons = [];
-            this.currentUser.mySeasons.push({
-              id: this.currentSeason?.id,
-              startDate: new Date().getTime(),
-            });
-          }
-          this.authService.saveUserProfileInLocal(this.currentUser);
-          if (this.authService.isGuest(this.currentUser) === false) {
-            this.firebaseService.updateUser(this.currentUser.uid, {
-              mySeasons: this.currentUser.mySeasons,
-            });
-          }
-          this.router.navigateByUrl('tabs/home/question-river');
-        } else {
-          alert(
-            'There is no active season right now. Please wait for the next season to start.'
-          );
+      if (this.activeSeason) {
+        if (!this.currentUser?.mySeasons) {
+          this.currentUser.mySeasons = [];
         }
+
+        if (
+          !this.currentUser?.mySeasons?.find(
+            (s) => s.id === this.activeSeason?.id
+          )
+        ) {
+          this.currentUser.mySeasons.push({
+            id: this.activeSeason?.id,
+            startDate: new Date().getTime(),
+            enrolled: false,
+          });
+        }
+        this.router.navigateByUrl('tabs/home/question-river');
       } else {
-        if (this.currentUser?.isChallengeStart) {
-          const alertButtons = [
-            {
-              text: 'OK',
-              role: 'confirm',
-              cssClass: 'ask-btn-success',
+        const alertButtons = [
+          {
+            text: 'OK',
+            role: 'confirm',
+            cssClass: 'ask-btn-success',
+            handler: () => {
+              this.setAsEnrolled();
             },
-          ];
-          const alert = await this.alertController.create({
-            header: 'Season Enrollement',
-            message: 'You are already enrolled, the season will start soon!',
-            buttons: alertButtons,
-            mode: 'ios',
-          });
-          await alert.present();
-        } else {
-          const alertButtons = [
-            {
-              text: 'OK',
-              role: 'confirm',
-              cssClass: 'ask-btn-success',
-            },
-          ];
-          const alert = await this.alertController.create({
-            header: 'Season Enrollement',
-            message:
-              'Do you want to enroll in the next season? It will start soon!',
-            buttons: alertButtons,
-            mode: 'ios',
-          });
-          await alert.present();
-          this.currentUser.isChallengeStart = true;
-          this.authService.saveUserProfileInLocal(this.currentUser);
-        }
+          },
+          {
+            text: 'Cancel',
+            role: 'cancel',
+            cssClass: 'ask-btn-cancel',
+          },
+        ];
+        const alert = await this.alertController.create({
+          header: 'Season Enrollement',
+          message:
+            'Enroll in the next season starting ' +
+            (this.futureSeason
+              ? this.futureSeason.startDate.toDate()
+              : 'soon') +
+            ' and get 50 <img src="/assets/img/goldCoin.png" class="goldCoinImg" alt="gold coins" /> reward',
+          buttons: alertButtons,
+          mode: 'ios',
+        });
+        await alert.present();
       }
+    }
+  }
+
+  setAsEnrolled() {
+    if (this.currentUser) {
+      if (!this.currentUser?.mySeasons) {
+        this.currentUser.mySeasons = [];
+      }
+      if (this.futureSeason) {
+        this.currentUser.mySeasons.push({
+          id: this.futureSeason?.id,
+          startDate: new Date().getTime(),
+          enrolled: true,
+        });
+
+        this.currentUser.totalGoldCoins += 50;
+      }
+      this.updateUser(this.currentUser);
+    }
+  }
+
+  updateUser(user: UserData) {
+    this.authService.saveUserProfileInLocal(user);
+    if (this.authService.isGuest(user) === false) {
+      this.firebaseService.updateUser(user.uid, {
+        mySeasons: user.mySeasons,
+        totalGoldCoins: user.totalGoldCoins,
+      });
     }
   }
 
