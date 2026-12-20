@@ -104,12 +104,15 @@ export class HowToPage implements OnInit {
         ];
         const alert = await this.alertController.create({
           header: 'Season Enrollement',
-          message:
-            'Enroll in the next season starting ' +
-            (this.futureSeason
-              ? this.futureSeason.startDate.toDate()
-              : 'soon') +
-            ' and get 50 <img src="/assets/img/goldCoin.png" class="goldCoinImg" alt="gold coins" /> reward',
+          message: !this.currentUser?.mySeasons?.find(
+            (s) => s.id === this.futureSeason?.id
+          )
+            ? 'Enroll in the next season starting ' +
+              (this.futureSeason
+                ? this.futureSeason.startDate.toDate()
+                : 'soon') +
+              ' and get 50 <img src="/assets/img/goldCoin.png" class="goldCoinImg" alt="gold coins" /> reward'
+            : 'You are already enrolled in the next season',
           buttons: alertButtons,
           mode: 'ios',
         });
@@ -123,7 +126,12 @@ export class HowToPage implements OnInit {
       if (!this.currentUser?.mySeasons) {
         this.currentUser.mySeasons = [];
       }
-      if (this.futureSeason) {
+      if (
+        this.futureSeason &&
+        !this.currentUser?.mySeasons?.find(
+          (s) => s.id === this.futureSeason?.id
+        )
+      ) {
         this.currentUser.mySeasons.push({
           id: this.futureSeason?.id,
           startDate: new Date().getTime(),
@@ -131,8 +139,8 @@ export class HowToPage implements OnInit {
         });
 
         this.currentUser.totalGoldCoins += 50;
+        this.updateUser(this.currentUser);
       }
-      this.updateUser(this.currentUser);
     }
   }
 
