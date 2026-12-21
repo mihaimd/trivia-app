@@ -86,6 +86,8 @@ export class HowToPage implements OnInit {
             score: 0,
             timeBonus: 0
           });
+
+          this.updateUser(this.currentUser);
         }
         this.router.navigateByUrl('tabs/home/question-river');
       } else {
@@ -154,6 +156,7 @@ export class HowToPage implements OnInit {
       this.firebaseService.updateUser(user.uid, {
         mySeasons: user.mySeasons,
         totalGoldCoins: user.totalGoldCoins,
+        timeBonus: user.timeBonus
       });
     }
   }

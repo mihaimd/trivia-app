@@ -29,12 +29,13 @@
     question) {
     <div class="sidebarBox">
       <div class="content">
-        @if (activeSeason) {
+        <!-- @if (activeSeason) {
         <h4 class="empty-list text-clip1 ion-no-margin">
           The Season Started Soon On {{ activeSeason.startDate.toDate() |
           date:'medium' }}
         </h4>
-        } @if (question.isAnswerdByUser) {
+        }  -->
+        @if (question.isAnswerdByUser) {
         <div
           class="user-was-answerd"
           [class.fdrRevers]="!question.answerWasCorrect"
