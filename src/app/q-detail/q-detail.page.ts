@@ -49,6 +49,7 @@ export class QDetailPage implements OnInit, OnDestroy {
   private questionId: number = 0;
   answerChosen: boolean = false;
   questionInfo: QuestionInterface | undefined;
+  riverQuestionInfo: QuestionInterface | undefined;
   isRiverQuestion: boolean = false;
   currentUser: UserData | undefined;
   appSettings: AppSettingInterface;
@@ -96,7 +97,7 @@ export class QDetailPage implements OnInit, OnDestroy {
       this.firebaseService.getRiverQuestionByDocId(this.questionId).subscribe({
         next: (questionInfo) => {
           if (questionInfo) {
-            this.questionInfo = questionInfo;
+            this.riverQuestionInfo = questionInfo;
           }
         },
       });
@@ -108,13 +109,27 @@ export class QDetailPage implements OnInit, OnDestroy {
     }
   }
 
-  checkTryAgainType(): string | null {
-    if (localStorage.getItem('tryAgainType')) {
-      const type = localStorage.getItem('tryAgainType');
+  checkTryAgainType(): 'none' | 'ad' | 'gold' {
+    const type = localStorage.getItem('tryAgainType');
+    if (type === 'ad' || type === 'gold') {
       return type;
-    } else {
-      return 'none';
     }
+    if (type !== null && type !== 'none') {
+      console.error('Invalid try again type:', type);
+    }
+    return 'none';
+  }
+
+  get riverQuestionKey(): 'noneQuestion' | 'adQuestion' | 'goldQuestion' {
+    return `${this.checkTryAgainType()}Question`;
+  }
+
+  get riverOptionsKey(): 'noneOptions' | 'adOptions' | 'goldOptions' {
+    return `${this.checkTryAgainType()}Options`;
+  }
+
+  get riverPointsKey(): 'nonePts' | 'adPts' | 'goldPts' {
+    return `${this.checkTryAgainType()}Pts`;
   }
 
   runAnimation() {
@@ -193,7 +208,8 @@ export class QDetailPage implements OnInit, OnDestroy {
     e: MouseEvent,
     option: Option,
     pts: number | undefined,
-    answersOptions: Option[]
+    answersOptions: Option[],
+    type: string
   ) {
     clearInterval(this.intervalId);
     this.sound.stop('timer');
@@ -209,16 +225,24 @@ export class QDetailPage implements OnInit, OnDestroy {
     if (option.correct) {
       this.sound.play('correct');
       clickedElement.classList.add('green');
-      this.dataService.correctNumber.update((v: number) => v + 1);
-      if (pts) {
-        this.dataService.campaignScore.update((v: number) => v + pts);
-        setTimeout(() => {
-          this.dataService.currentPowerProgress.update((current: number) => {
-            let newProgress = current + pts!;
-            return newProgress;
-          });
-        }, 2000);
+      if(type === 'campaign') {
+        this.dataService.correctNumber.update((v: number) => v + 1);
+        if (pts) {
+          this.dataService.campaignScore.update((v: number) => v + pts);
+          setTimeout(() => {
+            this.dataService.currentPowerProgress.update((current: number) => {
+              let newProgress = current + pts!;
+              return newProgress;
+            });
+          }, 2000);
+        }
+      } else {
+        if(this.currentUser && this.currentUser?.mySeasons) {
+          this.currentUser.mySeasons[this.currentUser?.mySeasons.length - 1].score += pts || 0;
+          this.currentUser.timeBonus += (this.totalTime - this.initTime);
+        }
       }
+  
     } else {
       if (this.dataService.currentPowerProgress() > 0) {
         setTimeout(() => {

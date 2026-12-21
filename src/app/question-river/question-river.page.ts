@@ -60,7 +60,6 @@ import { PluginListenerHandle } from '@capacitor/core';
 export class QuestionRiverPage implements OnInit, OnDestroy {
   public showRefSpinner: boolean = false;
   public showSpinner: boolean = true;
-  public showEmptyList: boolean = false;
   private dataService = inject(DataService);
   private authService = inject(AuthService);
   private firebaseService = inject(FirebaseService);
@@ -71,7 +70,7 @@ export class QuestionRiverPage implements OnInit, OnDestroy {
   public dailyQuestions: QuestionInterface[] = [];
   public completedRiverFromLocal: CompletedRivers | undefined;
   public currentUser: UserData | undefined;
-  public currentSeason: Seasons | undefined;
+  public activeSeason: Seasons | undefined;
   public myCurrentSeason: MySeasons | undefined;
   public isAdRunning: boolean = false;
   public interstitialReady = false;
@@ -125,15 +124,15 @@ export class QuestionRiverPage implements OnInit, OnDestroy {
     this.completedRiverFromLocal = this.dataService.getCompletedRiverQuestionsFromLocal();
     this.firebaseService.getActiveSeason().subscribe((season) => {
       if (season) {
-        this.currentSeason = season;
+        this.activeSeason = season;
         const totalAvailable = this.firebaseService.getUserAvailableQuestions(season);
         this.firebaseService.getSeasonQuestions(season, totalAvailable).subscribe({
           next: (questions) => {
             if (questions) {
               if (this.currentUser) {
                 this.currentUser.mySeasons = this.currentUser.mySeasons || [] as MySeasons[];
-                if (this.currentSeason) {
-                  const CS = this.currentSeason;
+                if (this.activeSeason) {
+                  const CS = this.activeSeason;
                   this.myCurrentSeason = this.currentUser.mySeasons.find((s) => s.id == CS.id);
                 }
                 this.dailyQuestions = questions;
@@ -174,9 +173,9 @@ export class QuestionRiverPage implements OnInit, OnDestroy {
   }
 
   isStartSeason(): boolean {
-    if (this.currentSeason) {
+    if (this.activeSeason) {
       const currenttime = new Date().getTime();
-      return currenttime >= this.currentSeason.startDate.toMillis();
+      return currenttime >= this.activeSeason.startDate.toMillis();
     }
     return false;
   }
@@ -207,8 +206,7 @@ export class QuestionRiverPage implements OnInit, OnDestroy {
               console.log('Ad closed, navigating now...');
               if (this.selectedQuestion?.id) {
                 localStorage.setItem('tryAgainType', 'ad');
-                const tryAgainAdId = this.selectedQuestion?.id + 1000;
-                this.router.navigate(['tabs/home/q-detail/', 0, 0, 0, tryAgainAdId, true, true]);
+                this.router.navigate(['tabs/home/q-detail/', 0, 0, 0,  question.id, true, true]);
               }
 
               // 2. Clean up the listener after it fires
@@ -237,8 +235,7 @@ export class QuestionRiverPage implements OnInit, OnDestroy {
               if (!this.authService.isGuest(this.currentUser)) {
                 this.firebaseService.updateUser(this.currentUser.uid, { totalGoldCoins: this.currentUser.totalGoldCoins });
               }
-              const tryAgainAdGold = this.selectedQuestion?.id + 1000;
-              this.router.navigate(['tabs/home/q-detail/', 0, 0, 0, tryAgainAdGold, true, true]);
+              this.router.navigate(['tabs/home/q-detail/', 0, 0, 0, this.selectedQuestion?.id, true, true]);
             } else {
               this.router.navigate(['tabs/home/gold-coins']);
             }
@@ -270,8 +267,8 @@ export class QuestionRiverPage implements OnInit, OnDestroy {
     if (alreadyAnswered) return false; */
 
     // 2️⃣ Handle season and user start
-    if (this.myCurrentSeason && this.currentSeason) {
-      const seasonStart = this.currentSeason.startDate.toMillis();
+    if (this.myCurrentSeason && this.activeSeason) {
+      const seasonStart = this.activeSeason.startDate.toMillis();
       const userStart = this.myCurrentSeason.startDate;
 
       // 🕓 Case: user joined after season start

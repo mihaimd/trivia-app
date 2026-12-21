@@ -15,12 +15,7 @@
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
   <div class="river-wrapper">
-    @if (showEmptyList && currentSeason!=undefined) {
-    <h4 class="empty-list text-clip1 ion-no-margin">
-      The Season Started Soon On {{ currentSeason.startDate.toDate() |
-      date:'medium' }}
-    </h4>
-    } @if (showSpinner) {
+    @if (showSpinner) {
     <div class="empty-list ion-text-center">
       <ion-spinner color="danger"></ion-spinner>
     </div>
@@ -34,12 +29,17 @@
     question) {
     <div class="sidebarBox">
       <div class="content">
-        @if (question.isAnswerdByUser) {
+        @if (activeSeason) {
+        <h4 class="empty-list text-clip1 ion-no-margin">
+          The Season Started Soon On {{ activeSeason.startDate.toDate() |
+          date:'medium' }}
+        </h4>
+        } @if (question.isAnswerdByUser) {
         <div
           class="user-was-answerd"
           [class.fdrRevers]="!question.answerWasCorrect"
         >
-          @if (question.timeBonus && question.timeBonus>0) {
+          @if (question.timeBonus && question.timeBonus > 0) {
           <span class="time-bonus-badge"
             >&nbsp;⏱ +{{ question.timeBonus }}s</span
           >
@@ -53,19 +53,20 @@
         <div class="dateAndTimeEtc">
           <span>{{ question.date.toMillis() | date }}</span>
         </div>
-        @if (question.status!='TRY_AGAIN') {
+        @if (question.status != 'TRY_AGAIN') {
         <button
-          [disabled]="question.answerWasCorrect"
-          [class.grey]="question.answerWasCorrect"
-          [class.blue]="question.status=='ACTIVE' || question.status=='TRY_AGAIN'"
+          [disabled]="question.answerWasCorrect || question.status=='TRY_AGAIN'"
+          [class.grey]="question.answerWasCorrect || question.status=='TRY_AGAIN'"
+          [class.blue]="question.status=='ACTIVE'"
           type="button"
           (click)="questionDetail(question, 'none')"
         >
-          @if (question.status!='TRY_AGAIN') {
+        
           <div class="button-text fs1-3rem">Answer</div>
-          }
+          
         </button>
-        } @if (question.status=='TRY_AGAIN' && !question.answerWasCorrect &&
+        }
+         @if (question.status=='TRY_AGAIN' && !question.answerWasCorrect &&
         !question.tryAgainGold) {
         <button
           [disabled]="question.answerWasCorrect || question.tryAgainGold"

@@ -23,7 +23,13 @@ export interface CampaignInterface {
 }
 
 export interface QuestionInterface {
-  question: string;
+  question?: string;
+  noneQuestion: string;
+  adQuestion: string;
+  goldQuestion: string;
+  nonePts?: number;
+  adPts?: number;
+  goldPts?: number;
   answers: AnswerInterface;
   date: Timestamp;
   id: number;
@@ -45,7 +51,10 @@ export interface QuestionInterface {
 }
 
 export interface AnswerInterface {
-  options: OptionInterface[];
+  noneOptions?: OptionInterface[];
+  adOptions?: OptionInterface[];
+  goldOptions?: OptionInterface[];
+  options?: OptionInterface[];
 }
 
 export interface OptionInterface {
@@ -157,6 +166,8 @@ export interface MySeasons {
   id: string;
   startDate: number;
   enrolled?: boolean;
+  score: number;
+  timeBonus: number;
 }
 
 export interface Flag {

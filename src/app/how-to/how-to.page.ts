@@ -83,6 +83,8 @@ export class HowToPage implements OnInit {
             id: this.activeSeason?.id,
             startDate: new Date().getTime(),
             enrolled: false,
+            score: 0,
+            timeBonus: 0
           });
         }
         this.router.navigateByUrl('tabs/home/question-river');
@@ -136,6 +138,8 @@ export class HowToPage implements OnInit {
           id: this.futureSeason?.id,
           startDate: new Date().getTime(),
           enrolled: true,
+          score: 0,
+          timeBonus: 0
         });
 
         this.currentUser.totalGoldCoins += 50;

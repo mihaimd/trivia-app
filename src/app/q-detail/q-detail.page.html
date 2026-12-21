@@ -24,24 +24,52 @@
 <ion-content>
   @if (currentUser) {
   <div class="sidebarBox">
-    @if (questionInfo!=undefined) {
+    @if (questionInfo!=undefined || riverQuestionInfo!=undefined) {
     <div class="content">
       <!-- <div class="ion-text-right" *ngIf="isRiverQuestion && currentUser.skill">
           <span style="color: black;font-weight: bold;font-size: 1.2rem;" >⏱ +{{ totalTimeBonus }}s</span>
         </div> -->
-      <div class="question">{{questionInfo.question}}</div>
+
+      @if(riverQuestionInfo) {
+        <div class="question">{{riverQuestionInfo[riverQuestionKey]}}</div>
+      } @else if (questionInfo) {
+        <div class="question">{{questionInfo.question}}</div>
+      }
+      
       <div class="divider"></div>
-      @for (option of questionInfo.answers.options; track option; let i =
+      @if (riverQuestionInfo) {
+      @if (riverQuestionInfo.answers[riverOptionsKey]; as options) {
+      @for (option of options; track option; let i =
       $index) {
       <button
         class="blue"
         type="button"
-        (click)="onAnswerChosen($event, option, questionInfo.pts, questionInfo.answers.options)"
+        (click)="onAnswerChosen($event, option, riverQuestionInfo[riverPointsKey], options, 'river')"
         id="optionx{{i}}"
       >
         <div class="button-text fs1-3rem">{{option.label}}</div>
       </button>
       }
+      } @else {
+        <div>Answer options are unavailable for this question.</div>
+      }
+    } @else if (questionInfo) {
+      @if (questionInfo.answers.options; as options) {
+      @for (option of options; track option; let i =
+      $index) {
+      <button
+        class="blue"
+        type="button"
+        (click)="onAnswerChosen($event, option, questionInfo.pts, options, 'campaign')"
+        id="optionx{{i}}"
+      >
+        <div class="button-text fs1-3rem">{{option.label}}</div>
+      </button>
+      }
+      } @else {
+        <div>Answer options are unavailable for this question.</div>
+      }
+    }
       <div class="divider"></div>
       <div class="counter">
         <div class="nums">
@@ -58,6 +86,7 @@
       ></app-timer> -->
     </div>
     }
+    
   </div>
   }
 </ion-content>
