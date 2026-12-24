@@ -1,4 +1,30 @@
 /* Example CSS */
+.power-bar-column {
+    position: relative;
+}
+
+.power-tap-hint {
+    position: absolute;
+    top: 50%;
+    right: 12%;
+    width: 56px;
+    height: auto;
+    z-index: 1;
+    pointer-events: none;
+    animation: power-tap 1.2s ease-in-out infinite;
+}
+
+@keyframes power-tap {
+    0%, 100% { transform: translate(0, 0); }
+    45% { transform: translate(-8px, -8px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .power-tap-hint {
+        animation: none;
+    }
+}
+
 .choose-question-wrapper {
     display: flex;
     flex-direction: column;

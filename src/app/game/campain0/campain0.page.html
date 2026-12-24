@@ -9,7 +9,7 @@
           (click)="openModal()"
         ></app-progress-bar>
       </ion-col>
-      <ion-col class="ion-text-right">
+      <ion-col class="ion-text-right power-bar-column">
         <app-progress-bar
           (progressBarClicked)="prBarTapped($event)"
           [barClass]="'power-gradient'"
@@ -17,6 +17,14 @@
           [barWidth]="''"
           [barJustify]="'flex-end'"
         ></app-progress-bar>
+        @if (dataService.currentPowerProgress() >= 60) {
+        <img
+          class="power-tap-hint"
+          src="assets/img/Cartoon Hand Tapping Blue Touch Target.webp"
+          alt=""
+          aria-hidden="true"
+        />
+        }
       </ion-col>
     </ion-row>
   </ion-grid>
