@@ -98,7 +98,6 @@ export class ProgressBarComponent implements OnInit {
       // (removes the subscription after it fires once)
       take(1)
     ).subscribe(() => {
-      debugger;
       console.log('Timer has ended!');
       this.dataService.lifeCounterRunning.set(false);
       // this.dataService.currentLifeProgress.set(100);

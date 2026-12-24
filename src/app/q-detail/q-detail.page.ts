@@ -239,7 +239,7 @@ export class QDetailPage implements OnInit, OnDestroy {
       } else {
         if(this.currentUser && this.currentUser?.mySeasons) {
           this.currentUser.mySeasons[this.currentUser?.mySeasons.length - 1].score += pts || 0;
-          this.currentUser.timeBonus += (this.totalTime - this.initTime);
+          this.currentUser.mySeasons[this.currentUser?.mySeasons.length - 1].timeBonus += (this.totalTime - this.initTime);
         }
       }
   

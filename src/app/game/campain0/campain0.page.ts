@@ -490,6 +490,7 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
                 : type === 'special'
                 ? AppConstants.SPECIAL_HIT
                 : AppConstants.CRITICAL_HIT);
+
             if (this.authService.isGuest(this.currentUser)) {
               this.authService.saveUserProfileInLocal(this.currentUser);
             } else {
@@ -501,17 +502,19 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
           }
 
           const currentLifeProgress = this.dataService.currentLifeProgress();
+          const healthToAdd = type === 'normal' ? 20 : type === 'special' ? 40 : 60;
           if (currentLifeProgress < 100) {
-            if (this.dataService.currentLifeProgress() + 50 > 100) {
+            if (this.dataService.currentLifeProgress() + healthToAdd > 100) {
               this.dataService.currentLifeProgress.set(100);
             } else {
-              this.dataService.currentLifeProgress.update((n) => n + 50);
+              this.dataService.currentLifeProgress.update((n) => n + healthToAdd);
             }
           }
         },
       },
     ];
     const alert = await this.alertController.create({
+      cssClass: 'river-alert',
       header:
         type === 'normal'
           ? 'Normal strike 🚸'
@@ -563,16 +566,16 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
     console.log('progress bar tapped event:', event);
     if (
       event === 'power' &&
-      this.dataService.currentPowerProgress() >= 40 &&
-      this.dataService.currentPowerProgress() < 60
+      this.dataService.currentPowerProgress() > 40 &&
+      this.dataService.currentPowerProgress() <= 60
     ) {
       this.strike('normal');
     } else if (
       this.dataService.currentPowerProgress() >= 60 &&
-      this.dataService.currentPowerProgress() < 80
+      this.dataService.currentPowerProgress() <= 80
     ) {
       this.strike('special');
-    } else if (this.dataService.currentPowerProgress() >= 80) {
+    } else if (this.dataService.currentPowerProgress() > 80) {
       this.strike('critical');
     }
   }

@@ -795,4 +795,27 @@ ion-infinite-scroll {
     }
 }
 
+.river-alert {
+  --background: transparent;
+  --width: min(360px, calc(100% - 32px));
+  --min-width: 0;
+  --max-width: 360px;
+}
+
+.river-alert .alert-wrapper {
+  border-radius: 0;
+  border-style: solid;
+  border-width: 38px 53px;
+  border-image: url('/assets/img/sidebarBox.png') 38 53 fill stretch;
+}
+
+.river-alert .alert-button-group {
+  flex-wrap: nowrap;
+}
+
+.river-alert .alert-button {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 // Update On 06-OCT-2025 END

@@ -4,7 +4,7 @@
     flex-direction: column;
     height: 100%;
     justify-content: space-between;
-    .section1 { height: 20%; padding: 0px 0px 5px 0px; }
+    .section1 { height: 20%; padding: 3px 0px 0px 0px; }
     /* .section2 { height: 60%; } */
     .section3 { display: flex; flex-direction: column; justify-content: flex-end; }
 }
@@ -58,13 +58,13 @@
     // flex-shrink: 0;
     // margin: 92px;
     img.arch{
-        height: 50vh;
+        height: 40vh;
     }
 }
 
 .pendant {
-    width: 135px;
-    height: 135px;
+    width: 121px;
+    height: 121px;
     background: radial-gradient(circle at 50% 50%, #f3e8ff 60%, #c4b5fd 100%);
     border-radius: 50%;
     box-shadow: inset 0 0 10px #a78bfa, inset 0 0 20px #c4b5fd;
@@ -73,7 +73,7 @@
     background-position: center;
     transition: box-shadow 0.3s ease;
     position: absolute;
-    top: 45%;
+    top: 55%;
     pointer-events: auto;
 }
 
