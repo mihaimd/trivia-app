@@ -1,4 +1,5 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Timestamp } from 'firebase/firestore';
 import { QuestionInterface } from '../interfaces/chapter-interface';
@@ -12,10 +13,11 @@ describe('QDetailPage', () => {
   let component: QDetailPage;
   let fixture: ComponentFixture<QDetailPage>;
   let question: QuestionInterface;
+  let dataService: jasmine.SpyObj<DataService>;
 
   beforeEach(() => {
-    const dataService = jasmine.createSpyObj<DataService>('DataService', [
-      'getAppSettings', 'lifeCounterRunning', 'getQuestionsByIdFromJsonFile',
+    dataService = jasmine.createSpyObj<DataService>('DataService', [
+      'getAppSettings', 'lifeCounterRunning', 'getQuestionsByIdFromJsonFile', 'loseHealth',
     ]);
     dataService.getAppSettings.and.returnValue({
       sound: false, notification: false, fontSize: 'small',
@@ -26,10 +28,10 @@ describe('QDetailPage', () => {
     TestBed.configureTestingModule({
       imports: [QDetailPage],
       providers: [
-        { provide: DataService, useValue: dataService },
+        { provide: DataService, useValue: { ...dataService, currentPowerProgress: signal(0) } },
         { provide: AuthService, useValue: authService },
         { provide: FirebaseService, useValue: {} },
-        { provide: SoundService, useValue: {} },
+        { provide: SoundService, useValue: jasmine.createSpyObj<SoundService>('SoundService', ['play', 'stop']) },
         { provide: Router, useValue: {} },
         { provide: ActivatedRoute, useValue: { snapshot: { params: {} } } },
       ],
@@ -104,6 +106,18 @@ describe('QDetailPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Answer options are unavailable');
     expect(fixture.nativeElement.querySelector('button')).toBeNull();
   });
+
+  it('applies wrong-answer damage through the recovery-aware health update', fakeAsync(() => {
+    question.answers.options = [{ label: 'Wrong answer', correct: false }];
+    component.questionInfo = question;
+    spyOn(component, 'saveRiverQuestionState');
+    fixture.detectChanges();
+    component.isRiverQuestion = true;
+
+    fixture.nativeElement.querySelector('button').click();
+    tick(2000);
+    expect(dataService.loseHealth).toHaveBeenCalledOnceWith(40);
+  }));
 
   for (const [type, text, answer, points] of [
     ['none', 'Original question', 'Original answer', 10],

@@ -20,7 +20,9 @@ export class DataService {
   public currentChapter: WritableSignal<Chapter> = signal({ id: 0, campaigns: [] });
   public currentGameInfo: WritableSignal<GamesInterface | undefined> = signal(undefined);
   public currentLifeProgress: WritableSignal<number> = signal<number>(
-    Math.ceil(Number(localStorage.getItem('savedLifeProgress'))) || 100
+    localStorage.getItem('savedLifeProgress') === null
+      ? 100
+      : Number(localStorage.getItem('savedLifeProgress'))
   );
   public currentPowerProgress: WritableSignal<number> = signal(0);
   public noOfLives: WritableSignal<number> = signal(0);
@@ -37,6 +39,7 @@ export class DataService {
   private timerTickSource = new Subject<number>();
   public timerTick$ = this.timerTickSource.asObservable();
   public lifeCounterRunning: WritableSignal<boolean> = signal(false);
+  private readonly healthRecoveryMsPerPoint = 2 * 60 * 1000;
   private rafId: number = 0;
   private debounceTimeout: any;
   public gameLevels = [
@@ -63,8 +66,8 @@ export class DataService {
       const progress = this.currentLifeProgress();
       localStorage.setItem('savedLifeProgress', progress.toString());
 
-      // If health is lost, start/reset the 30s 'silence' timer
-      if (progress <= 99 && !this.lifeCounterRunning()) {
+      // If health is lost, start/reset the recovery delay.
+      if (progress < 100 && !this.lifeCounterRunning()) {
         this.restartDebounceTimer(progress);
       }
     });
@@ -76,14 +79,17 @@ export class DataService {
   revalidateTimer() {
   const savedEnd = localStorage.getItem('endTime');
   if (savedEnd) {
-    const remaining = Math.max(0, Math.floor((Number(savedEnd) - Date.now()) / 1000));
+    const remaining = Math.max(0, Math.ceil((Number(savedEnd) - Date.now()) / 1000));
     
     if (remaining > 0) {
+      this.lifeCounterRunning.set(true);
       this.counterStartedSource.next();
       this.time.set(remaining);
       this.runTimer(); // Resume the visual loop
     } else {
       localStorage.removeItem('endTime');
+      this.currentLifeProgress.set(100);
+      localStorage.setItem('savedLifeProgress', '100');
     }
   }
 }
@@ -96,11 +102,11 @@ export class DataService {
       console.log('30s passed. Starting recovery.');
       const liveProgress = this.currentLifeProgress(); 
     
-    if (liveProgress <= 99) {
+    if (liveProgress < 100) {
       console.log('Starting recovery from LIVE value:', liveProgress);
       
       const missing = 100 - liveProgress;
-      const seconds = missing * 2 * 60;
+      const seconds = missing * this.healthRecoveryMsPerPoint / 1000;
       
       this.startCountdown(seconds);
     }
@@ -518,20 +524,54 @@ export class DataService {
 
   startCountdown(seconds: number) {
     const end = Date.now() + seconds * 1000;
+    clearTimeout(this.debounceTimeout);
+    cancelAnimationFrame(this.rafId);
     localStorage.setItem('endTime', String(end));
+    this.lifeCounterRunning.set(true);
     this.counterStartedSource.next();
     this.runTimer();
+  }
+
+  restoreHealth(points: number) {
+    this.adjustHealth(points);
+  }
+
+  loseHealth(points: number) {
+    this.adjustHealth(-points);
+  }
+
+  private adjustHealth(delta: number) {
+    const now = Date.now();
+    const savedEnd = localStorage.getItem('endTime');
+    const progress = this.lifeCounterRunning() && savedEnd
+      ? Math.max(this.currentLifeProgress(), 100 - Math.max(0, Number(savedEnd) - now) / this.healthRecoveryMsPerPoint)
+      : this.currentLifeProgress();
+    const adjusted = Math.max(0, Math.min(100, progress + delta));
+    this.currentLifeProgress.set(adjusted);
+    localStorage.setItem('savedLifeProgress', String(adjusted));
+
+    if (this.lifeCounterRunning()) {
+      if (adjusted >= 100) {
+        this.stopCounter();
+      } else {
+        const remaining = (100 - adjusted) * this.healthRecoveryMsPerPoint / 1000;
+        localStorage.setItem('endTime', String(now + remaining * 1000));
+        this.time.set(Math.ceil(remaining));
+      }
+    }
   }
 
   runTimer() {
     let lastEmittedSecond = -1; // Track the last second we emitted
     const tick = () => {
+      const now = Date.now();
       const end = Number(localStorage.getItem('endTime'));
-      const remaining = Math.max(0, Math.floor((end - Date.now()) / 1000));
+      const remaining = Math.max(0, Math.ceil((end - now) / 1000));
 
       this.time.set(remaining);
 
       if (remaining !== lastEmittedSecond) {
+        this.currentLifeProgress.set(Math.min(100, Math.max(0, 100 - Math.max(0, end - now) / this.healthRecoveryMsPerPoint)));
         this.timerTickSource.next(remaining);
         lastEmittedSecond = remaining;
       }
@@ -539,6 +579,7 @@ export class DataService {
       if (remaining > 0) {
         this.rafId = requestAnimationFrame(tick); // battery-friendly & OS-safe
       } else {
+        localStorage.setItem('savedLifeProgress', '100');
         this.stopCounter(); // Auto-stop when done
       }
     };

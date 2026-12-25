@@ -264,9 +264,7 @@ export class QDetailPage implements OnInit, OnDestroy {
       if (pts) {
         if (this.currentUser && !this.currentUser.infiniteHealthUntil) {
           setTimeout(() => {
-            this.dataService.currentLifeProgress.update(
-              (current: number) => current - pts
-            );
+            this.dataService.loseHealth(pts);
           }, 2000); // do nothing
         }
       }

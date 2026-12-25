@@ -501,15 +501,8 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
             }
           }
 
-          const currentLifeProgress = this.dataService.currentLifeProgress();
           const healthToAdd = type === 'normal' ? 20 : type === 'special' ? 40 : 60;
-          if (currentLifeProgress < 100) {
-            if (this.dataService.currentLifeProgress() + healthToAdd > 100) {
-              this.dataService.currentLifeProgress.set(100);
-            } else {
-              this.dataService.currentLifeProgress.update((n) => n + healthToAdd);
-            }
-          }
+          this.dataService.restoreHealth(healthToAdd);
         },
       },
     ];
@@ -517,16 +510,16 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
       cssClass: 'river-alert',
       header:
         type === 'normal'
-          ? 'Normal strike 🚸'
+          ? 'Normal strike ⚔️'
           : type === 'special'
-          ? 'Special strike 🚸'
-          : 'Critical strike 🚸',
+          ? 'Special strike ⚔️'
+          : 'Critical strike 💥',
       message:
         type === 'normal'
-          ? '+ 50 XP!'
+          ? 'With a swift strike, the hero lands a normal hit on the enemy!</br>+ 50 XP!</br> + 20 HP!'
           : type === 'special'
-          ? '+ 150 XP!'
-          : '+ 250 XP!',
+          ? 'Channeling inner energy, the hero unleashes a devastating special strike that sends shockwaves across the battlefield</br>+ 150 XP!</br> + 40 HP!'
+          : 'With a mighty blow, the hero delivers a critical strike that shakes the very ground!</br>+ 250 XP!</br> + 60 HP!',
       buttons: alertButtons,
       mode: 'ios',
     });
