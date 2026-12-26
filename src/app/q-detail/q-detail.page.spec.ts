@@ -7,6 +7,7 @@ import { AuthService } from '../services/auth.service';
 import { DataService } from '../services/data.service';
 import { FirebaseService } from '../services/firebase.service';
 import { SoundService } from '../services/sound.service';
+import { AppConstants } from '../shared/constants/app-constants';
 import { QDetailPage } from './q-detail.page';
 
 describe('QDetailPage', () => {
@@ -14,25 +15,33 @@ describe('QDetailPage', () => {
   let fixture: ComponentFixture<QDetailPage>;
   let question: QuestionInterface;
   let dataService: jasmine.SpyObj<DataService>;
+  let router: jasmine.SpyObj<Router>;
+  let sound: jasmine.SpyObj<SoundService>;
+  const power = signal(0);
 
   beforeEach(() => {
+    power.set(0);
     dataService = jasmine.createSpyObj<DataService>('DataService', [
       'getAppSettings', 'lifeCounterRunning', 'getQuestionsByIdFromJsonFile', 'loseHealth',
+      'getQuestionsByCampaignIdFromJsonFile',
     ]);
     dataService.getAppSettings.and.returnValue({
       sound: false, notification: false, fontSize: 'small',
     });
     dataService.getQuestionsByIdFromJsonFile.and.resolveTo(undefined);
+    dataService.getQuestionsByCampaignIdFromJsonFile.and.resolveTo([]);
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    sound = jasmine.createSpyObj<SoundService>('SoundService', ['play', 'stop']);
     const authService = jasmine.createSpyObj<AuthService>('AuthService', ['getUserProfileFromLocal']);
     authService.getUserProfileFromLocal.and.returnValue(undefined);
     TestBed.configureTestingModule({
       imports: [QDetailPage],
       providers: [
-        { provide: DataService, useValue: { ...dataService, currentPowerProgress: signal(0) } },
+        { provide: DataService, useValue: { ...dataService, currentPowerProgress: power } },
         { provide: AuthService, useValue: authService },
         { provide: FirebaseService, useValue: {} },
-        { provide: SoundService, useValue: jasmine.createSpyObj<SoundService>('SoundService', ['play', 'stop']) },
-        { provide: Router, useValue: {} },
+        { provide: SoundService, useValue: sound },
+        { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: { snapshot: { params: {} } } },
       ],
     });
@@ -117,6 +126,69 @@ describe('QDetailPage', () => {
     fixture.nativeElement.querySelector('button').click();
     tick(2000);
     expect(dataService.loseHealth).toHaveBeenCalledOnceWith(40);
+  }));
+
+  it('treats a campaign timeout as a wrong answer only once', fakeAsync(() => {
+    component.questionInfo = question;
+    component.totalTime = 1;
+    power.set(50);
+    spyOn(localStorage, 'getItem').and.callFake((key) =>
+      key === AppConstants.LK_TIMER_IS_PLAYING ? '1' : '[]'
+    );
+    const correctButton = document.createElement('button');
+    correctButton.id = 'optionx0';
+    document.body.appendChild(correctButton);
+    component.runAnimation();
+
+    tick(2000);
+    expect(component.answerChosen).toBeTrue();
+    expect(sound.play).toHaveBeenCalledWith('wrong');
+    expect(correctButton.classList.contains('green')).toBeTrue();
+    component.onAnswerChosen(
+      new MouseEvent('click'),
+      { label: 'Late answer', correct: false },
+      question.pts,
+      question.answers.options!,
+      'campaign'
+    );
+    tick(1300);
+    expect(router.navigate).toHaveBeenCalledOnceWith(
+      ['tabs/home/campain0', 0, 0, 0, true], { replaceUrl: true }
+    );
+    tick(700);
+    expect(dataService.loseHealth).toHaveBeenCalledOnceWith(40);
+    expect(power()).toBe(0);
+    correctButton.remove();
+  }));
+
+  it('returns to the campaign after a timeout when questions remain', fakeAsync(() => {
+    component.questionInfo = question;
+    dataService.getQuestionsByCampaignIdFromJsonFile.and.resolveTo([question]);
+    spyOn(localStorage, 'getItem').and.returnValue('[]');
+    component.timeUp(true);
+    tick(2000);
+    expect(router.navigate).toHaveBeenCalledOnceWith(
+      ['tabs/home/campain0', 0, 0, 0, false], { replaceUrl: true }
+    );
+    expect(dataService.loseHealth).toHaveBeenCalledOnceWith(40);
+  }));
+
+  it('does not damage a player with infinite health on timeout', fakeAsync(() => {
+    component.questionInfo = question;
+    component.currentUser!.infiniteHealthUntil = Date.now() + 60000;
+    component.timeUp(true);
+    tick(2000);
+    expect(dataService.loseHealth).not.toHaveBeenCalled();
+    expect(router.navigate).toHaveBeenCalled();
+  }));
+
+  it('does not apply timeout damage after an answer has been chosen', fakeAsync(() => {
+    component.questionInfo = question;
+    component.answerChosen = true;
+    component.timeUp(true);
+    tick(2000);
+    expect(dataService.loseHealth).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
   }));
 
   for (const [type, text, answer, points] of [

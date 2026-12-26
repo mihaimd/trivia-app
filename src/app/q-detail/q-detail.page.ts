@@ -165,27 +165,42 @@ export class QDetailPage implements OnInit, OnDestroy {
           replaceUrl: true,
         });
       } else {
-        const visitedQuestions = JSON.parse(
-          localStorage.getItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS) || '[]'
-        );
-        this.lastQuestion =
-          (
-            await this.dataService.getQuestionsByCampaignIdFromJsonFile(
-              this.campaignId
-            )
-          ).filter((q) => !visitedQuestions.includes(q.id)).length == 0;
-        this.router.navigate(
-          [
-            'tabs/home/campain0',
-            this.chapterId,
-            this.gameId,
-            this.campaignId,
-            `${this.lastQuestion}`,
-          ],
-          { replaceUrl: true }
-        );
+        this.answerChosen = true;
+        if (this.questionInfo) {
+          const correctAnswerIndex = this.questionInfo.answers.options?.findIndex(
+            (option) => option.correct
+          ) ?? -1;
+          this.applyWrongAnswer(this.questionInfo.pts, correctAnswerIndex);
+        } else {
+          console.error('Cannot apply timeout damage: campaign question is unavailable.');
+        }
+        setTimeout(() => {
+          this.returnToCampaign();
+        }, 1300);
       }
     }
+  }
+
+  private async returnToCampaign() {
+    const visitedQuestions = JSON.parse(
+      localStorage.getItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS) || '[]'
+    );
+    this.lastQuestion =
+      (
+        await this.dataService.getQuestionsByCampaignIdFromJsonFile(
+          this.campaignId
+        )
+      ).filter((q) => !visitedQuestions.includes(q.id)).length == 0;
+    this.router.navigate(
+      [
+        'tabs/home/campain0',
+        this.chapterId,
+        this.gameId,
+        this.campaignId,
+        this.lastQuestion,
+      ],
+      { replaceUrl: true }
+    );
   }
 
   timeLeft(left: number) {
@@ -244,30 +259,8 @@ export class QDetailPage implements OnInit, OnDestroy {
       }
   
     } else {
-      if (this.dataService.currentPowerProgress() > 0) {
-        setTimeout(() => {
-          this.dataService.currentPowerProgress.set(0);
-        }, 2000);
-      }
-
-      this.sound.play('wrong');
       clickedElement.classList.add('red');
-      if (!this.isRiverQuestion) {
-        const correctAnswerOptionElement = document.getElementById(
-          `optionx${correctAnswerIndex}`
-        );
-        if (correctAnswerOptionElement != null) {
-          correctAnswerOptionElement.classList.add('green');
-        }
-      }
-
-      if (pts) {
-        if (this.currentUser && !this.currentUser.infiniteHealthUntil) {
-          setTimeout(() => {
-            this.dataService.loseHealth(pts);
-          }, 2000); // do nothing
-        }
-      }
+      this.applyWrongAnswer(pts, correctAnswerIndex);
     }
     this.timeLeft(this.totalTime - this.initTime);
     setTimeout(async () => {
@@ -280,29 +273,29 @@ export class QDetailPage implements OnInit, OnDestroy {
             this.totalTime - this.initTime
           );
         } else {
-          const visitedQuestions = JSON.parse(
-            localStorage.getItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS) ||
-              '[]'
-          );
-          this.lastQuestion =
-            (
-              await this.dataService.getQuestionsByCampaignIdFromJsonFile(
-                this.campaignId
-              )
-            ).filter((q) => !visitedQuestions.includes(q.id)).length == 0;
-          this.router.navigate(
-            [
-              'tabs/home/campain0',
-              this.chapterId,
-              this.gameId,
-              this.campaignId,
-              this.lastQuestion,
-            ],
-            { replaceUrl: true }
-          );
+          await this.returnToCampaign();
         }
       }
     }, 1300);
+  }
+
+  private applyWrongAnswer(pts: number | undefined, correctAnswerIndex: number) {
+    if (this.dataService.currentPowerProgress() > 0) {
+      setTimeout(() => {
+        this.dataService.currentPowerProgress.set(0);
+      }, 2000);
+    }
+
+    this.sound.play('wrong');
+    if (!this.isRiverQuestion && correctAnswerIndex >= 0) {
+      document.getElementById(`optionx${correctAnswerIndex}`)?.classList.add('green');
+    }
+
+    if (pts && this.currentUser && !this.currentUser.infiniteHealthUntil) {
+      setTimeout(() => {
+        this.dataService.loseHealth(pts);
+      }, 2000);
+    }
   }
 
   saveRiverQuestionState(
