@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
 import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
-import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { ComponentFixture, fakeAsync, flushMicrotasks, TestBed, tick } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlertController, ModalController } from '@ionic/angular';
@@ -9,6 +9,7 @@ import { DataService } from 'src/app/services/data.service';
 import { FirebaseService } from 'src/app/services/firebase.service';
 import { AppConstants } from 'src/app/shared/constants/app-constants';
 import { HeaderComponent } from 'src/app/shared/header/header.component';
+import { ModalComponent } from 'src/app/shared/modal/modal.component';
 import { ProgressBarComponent } from 'src/app/shared/progress-bar/progress-bar.component';
 import { Campain0Page } from './campain0.page';
 
@@ -32,19 +33,27 @@ describe('Campain0Page power hint', () => {
   let restoreHealth: jasmine.Spy;
   let loseHealth: jasmine.Spy;
   let router: jasmine.SpyObj<Router>;
+  let modalController: jasmine.SpyObj<ModalController>;
+  let modal: jasmine.SpyObj<HTMLIonModalElement>;
   let routeParams: { starScreen?: string };
   let campaignQuestions: { id: number; pts: number }[];
   const power = signal(0);
   const correctAnswers = signal(0);
+  const health = signal(100);
 
   beforeEach(() => {
     power.set(0);
     correctAnswers.set(0);
+    health.set(100);
     routeParams = {};
     campaignQuestions = [];
     restoreHealth = jasmine.createSpy('restoreHealth');
     loseHealth = jasmine.createSpy('loseHealth');
     router = jasmine.createSpyObj<Router>('Router', ['navigate']);
+    modalController = jasmine.createSpyObj<ModalController>('ModalController', ['create']);
+    modal = jasmine.createSpyObj<HTMLIonModalElement>('modal', ['present', 'onWillDismiss']);
+    modal.present.and.resolveTo();
+    modalController.create.and.resolveTo(modal);
     alertController = jasmine.createSpyObj<AlertController>('AlertController', ['create']);
     const alert = jasmine.createSpyObj<HTMLIonAlertElement>('alert', ['present']);
     alert.present.and.resolveTo();
@@ -56,7 +65,7 @@ describe('Campain0Page power hint', () => {
           provide: DataService,
           useValue: {
             currentPowerProgress: power,
-            currentLifeProgress: signal(100),
+            currentLifeProgress: health,
             campaignScore: signal(0),
             correctNumber: correctAnswers,
             timeBonus: signal(0),
@@ -72,7 +81,7 @@ describe('Campain0Page power hint', () => {
         { provide: AuthService, useValue: { getUserProfileFromLocal: () => undefined } },
         { provide: FirebaseService, useValue: {} },
         { provide: AlertController, useValue: alertController },
-        { provide: ModalController, useValue: {} },
+        { provide: ModalController, useValue: modalController },
         { provide: Router, useValue: router },
         { provide: Location, useValue: {} },
         { provide: ActivatedRoute, useValue: { snapshot: { params: routeParams } } },
@@ -166,9 +175,14 @@ describe('Campain0Page power hint', () => {
     tick(1000);
   }));
 
-  it('only damages health and exits when the exit is confirmed', async () => {
+  it('shows the retreat modal only after confirmation and goes home when dismissed', fakeAsync(() => {
     const removeItem = spyOn(localStorage, 'removeItem');
-    await fixture.componentInstance.exitCampaign();
+    let dismissModal = () => {};
+    modal.onWillDismiss.and.returnValue(new Promise((resolve) => {
+      dismissModal = () => resolve({ data: { path: 'tabs/home' } });
+    }));
+    fixture.componentInstance.exitCampaign();
+    flushMicrotasks();
     const options = alertController.create.calls.mostRecent().args[0];
     expect(options?.message).toContain('30 health damage');
     const buttons = options?.buttons;
@@ -184,12 +198,40 @@ describe('Campain0Page power hint', () => {
     expect(loseHealth).not.toHaveBeenCalled();
     expect(removeItem).not.toHaveBeenCalled();
     expect(router.navigate).not.toHaveBeenCalled();
+    expect(modalController.create).not.toHaveBeenCalled();
 
+    exit.handler(undefined);
     exit.handler(undefined);
     expect(loseHealth).toHaveBeenCalledOnceWith(30);
     expect(removeItem).toHaveBeenCalledOnceWith(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS);
-    expect(router.navigate).toHaveBeenCalledOnceWith(['tabs/home/game', 1, 1]);
-  });
+    flushMicrotasks();
+    expect(modalController.create).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+      component: ModalComponent,
+      componentProps: { variant: 'retreat' },
+      backdropDismiss: false,
+    }));
+    expect(modal.present).toHaveBeenCalledOnceWith();
+    expect(router.navigate).not.toHaveBeenCalled();
+    health.set(0);
+    tick(1000);
+    expect(modalController.create).toHaveBeenCalledTimes(1);
+
+    dismissModal();
+    flushMicrotasks();
+    expect(router.navigate).toHaveBeenCalledOnceWith(['tabs/home'], { replaceUrl: true });
+  }));
+
+  it('still opens the defeat modal when health runs out', fakeAsync(() => {
+    modal.onWillDismiss.and.resolveTo({ data: { path: 'tabs/lives' } });
+    health.set(0);
+    tick(1000);
+    expect(modalController.create).toHaveBeenCalledOnceWith(jasmine.objectContaining({
+      component: ModalComponent,
+      componentProps: { variant: 'defeat' },
+      backdropDismiss: true,
+    }));
+    expect(router.navigate).toHaveBeenCalledOnceWith(['tabs/lives'], { replaceUrl: true });
+  }));
 
   for (const [type, health] of [['normal', 20], ['special', 40], ['critical', 60]] as const) {
     it(`applies ${health} health when a ${type} strike is confirmed`, async () => {

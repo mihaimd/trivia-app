@@ -96,6 +96,7 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
   public currentUser: UserData | undefined;
   public currentCampaignPercentage: CurrentCampaignPercentage | undefined;
   public isClickedContinue: boolean = false;
+  private isRetreating = false;
 
   @ViewChildren('draggable') draggable!: QueryList<ElementRef>;
   @ViewChild('target') target!: ElementRef;
@@ -112,7 +113,7 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
     this.appPlayerData = this.dataService.getAppPlayerDataFromLocal();
     this.currentUser = this.authService.getUserProfileFromLocal();
     setTimeout(async () => {
-      if (this.dataService.currentLifeProgress() <= 0) {
+      if (!this.isRetreating && this.dataService.currentLifeProgress() <= 0) {
         this.openModal();
       }
     }, 1000);
@@ -423,19 +424,24 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
     return null;
   }
 
-  async openModal(): Promise<any> {
+  async openModal(variant: 'defeat' | 'retreat' = 'defeat'): Promise<void> {
     const modal = await this.modalCtrl.create({
       component: ModalComponent,
       cssClass: '',
+      componentProps: { variant },
+      backdropDismiss: variant !== 'retreat',
     });
-    modal.present();
+    await modal.present();
     const { data } = await modal.onWillDismiss();
-    if (data.path) {
+    if (data?.path) {
       this.router.navigate([data.path], { replaceUrl: true });
     }
   }
 
   async exitCampaign() {
+    if (this.isRetreating) {
+      return;
+    }
     const alertButtons = [
       {
         text: 'STAY',
@@ -447,9 +453,16 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
         role: 'confirm',
         cssClass: 'ask-btn-danger',
         handler: () => {
+          if (this.isRetreating) {
+            return;
+          }
+          this.isRetreating = true;
           this.dataService.loseHealth(30);
           localStorage.removeItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS);
-          this.router.navigate([`tabs/home/game`, this.chapterId, this.gameId]);
+          this.openModal('retreat').catch((error) => {
+            console.error('Failed to show retreat modal:', error);
+            this.router.navigate(['tabs/home'], { replaceUrl: true });
+          });
         },
       },
     ];

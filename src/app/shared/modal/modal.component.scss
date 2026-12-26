@@ -7,6 +7,10 @@ ion-content::part(scroll) {
     // z-index: -1;
 }
 
+ion-content.retreat::part(scroll) {
+    background-image: url('/assets/img/Panicked Knight Fleeing the Battlefield.webp');
+}
+
 .content-wrapper {
     display: flex;
     flex-direction: column;

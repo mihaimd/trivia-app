@@ -1,8 +1,16 @@
-<app-header [menuButton]="false"></app-header>
-<ion-content>
+@if (variant === 'defeat') {
+  <app-header [menuButton]="false"></app-header>
+}
+<ion-content [class.retreat]="variant === 'retreat'">
   <div class="content-wrapper">
     <div class="sidebarBox">
       <div class="content">
+        @if (variant === 'retreat') {
+        <div class="ion-margin"><strong>Your hero retreats to fight another day.</strong></div>
+        <button class="red" type="button" (click)="save('tabs/home')">
+          <div class="button-text fs1-3rem">Go to home</div>
+        </button>
+        } @else {
         <div class="ion-margin"><strong>DEFEAT!</strong></div>
         <button class="red">
           <div class="button-text fs1-3rem" (click)="save('tabs/lives')">Resurrect hero</div>
@@ -11,6 +19,7 @@
         <button class="red">
           <div class="button-text fs1-3rem" (click)="save('tabs/home')">Wait for life regeneration</div>
         </button>
+        }
       </div>
       </div>
     </div>

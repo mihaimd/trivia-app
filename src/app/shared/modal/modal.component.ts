@@ -18,6 +18,7 @@ import { HeaderComponent } from '../header/header.component';
 })
 export class ModalComponent {
   @Input() text: string = '';
+  @Input() variant: 'defeat' | 'retreat' = 'defeat';
   private modalCtrl = inject(ModalController);
   private router = inject(Router);
 
