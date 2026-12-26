@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   RefresherCustomEvent,
   IonContent,
@@ -36,6 +37,7 @@ import { Geolocation } from '@capacitor/geolocation';
 import { ProgressBarComponent } from '../shared/progress-bar/progress-bar.component';
 import { HeaderComponent } from '../shared/header/header.component';
 import { ModalComponent } from '../shared/modal/modal.component';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-home',
@@ -63,6 +65,7 @@ export class HomePage {
   private firebaseService = inject(FirebaseService);
   private router = inject(Router);
   private modalCtrl = inject(ModalController);
+  private changeDetector = inject(ChangeDetectorRef);
   public currentUser: UserData | undefined;
   // public journeyProgress: number = 0;
   public challengeProgress: number = 0;
@@ -80,6 +83,12 @@ export class HomePage {
   isModalOpen: boolean = false;
   // imageUrl: string = '';
   constructor() {
+    this.authService.guestUserSubject
+      .pipe(takeUntilDestroyed())
+      .subscribe((user) => {
+        this.currentUser = user ?? undefined;
+        this.changeDetector.markForCheck();
+      });
     addIcons({
       personCircleOutline,
       cameraOutline,
@@ -107,8 +116,20 @@ export class HomePage {
       );
     }
     this.currentSeason = await this.firebaseService.getCurrentSeason();
-    this.nextSeason = await this.firebaseService.getNextActiveSeason();
+    this.nextSeason = await firstValueFrom(this.firebaseService.getFutureSeasons());
     this.initHomePage();
+  }
+
+  isEnrolledInFutureSeason(): boolean {
+    return !!this.nextSeason && !!this.currentUser?.mySeasons?.some(
+      (season) => season.id === this.nextSeason?.id && season.enrolled === true
+    );
+  }
+
+  hasStartedCurrentSeason(): boolean {
+    return !!this.currentSeason && !!this.currentUser?.mySeasons?.some(
+      (season) => season.id === this.currentSeason?.id
+    );
   }
 
   async askUserToLocationPermission() {

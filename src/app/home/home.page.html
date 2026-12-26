@@ -62,10 +62,86 @@
           [barText]="'Power'"
         ></app-progress-bar>
       </div>
+      @if (currentUser) {
+      <div class="row" [class.dashedBorder]="hasStartedCurrentSeason()">
+        @if (hasStartedCurrentSeason()) {
+        <div class="row wrapper" style="margin: 5px 0px">
+          <div class="player-level text-dark">
+            <b>Trivia Challenge Progress</b>
+          </div>
+        </div>
+        } @if (hasStartedCurrentSeason()) {
+        <div class="row wrapper">
+          <div class="progressBar">
+            <div class="bar">
+              <div class="decoration">{{ challengeProgress }}/480</div>
+              @if (challengeProgress>0) {
+              <div
+                class="filling primary green"
+                [ngStyle]="{ 'width': yProgressWidth() }"
+              ></div>
+              } @if (challengeProgress>0) {
+              <div class="filling secondary green"></div>
+              }
+            </div>
+          </div>
+        </div>
+        }
+        <div class="row ion-text-center" style="margin: 0.5rem">
+          <button class="large blue" type="button" (click)="goToHowTo()">
+            <div class="button-text fs1-3rem">
+              Trivia 480 Questions Challenge
+            </div>
+          </button>
+          @if (nextSeason!=undefined) {
+          <ion-badge color="light"
+            >Next Season Starts {{ nextSeason.startDate.toDate() | date:'medium'
+            }}</ion-badge
+          >
+          }
+        </div>
+      </div>
+      <div
+        class="row"
+        [class.dashedBorder]="currentUser && currentUser.isJourneyStarted"
+      >
+        @if (currentUser && currentUser.isJourneyStarted) {
+        <div class="row wrapper ion-margin-top" style="margin: 5px 0px">
+          <div class="player-level text-dark"><b>Level Progress ...</b></div>
+        </div>
+        } @if (currentUser && currentUser.isJourneyStarted) {
+        <div class="row wrapper">
+          <div class="progressBar">
+            @if (journeyProgressData!=undefined) {
+            <div class="bar">
+              <div class="decoration">
+                {{ journeyProgressData.exp
+                }}<b>/</b>{{journeyProgressData.nextLevelExp}}
+              </div>
+              @if (journeyProgressData.exp>0) {
+              <div
+                class="filling primary green"
+                [ngStyle]="{ 'width': xProgressWidth() }"
+              ></div>
+              } @if (journeyProgressData.exp==0) {
+              <div class="filling secondary green"></div>
+              }
+            </div>
+            }
+          </div>
+        </div>
+        }
+        <div class="row" style="margin: 0.5rem">
+          <button class="large blue" type="button" (click)="goToGame()">
+            <div class="button-text fs1-3rem">Solo Trivia Journey</div>
+          </button>
+        </div>
+      </div>
+    }
     </div>
     @if (currentUser) {
     <div class="row-btn-wrapper">
-      <div class="row" [class.dashedBorder]="currentUser.isChallengeStart">
+      <!-- <div class="row" [class.dashedBorder]="currentUser.isChallengeStart">
         @if (currentUser.isChallengeStart) {
         <div class="row wrapper" style="margin: 5px 0px">
           <div class="player-level text-dark">
@@ -138,7 +214,7 @@
             <div class="button-text fs1-3rem">Solo Trivia Journey</div>
           </button>
         </div>
-      </div>
+      </div> -->
     </div>
     }
   </div>
