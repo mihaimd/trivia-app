@@ -7,6 +7,7 @@ import { AlertController, ModalController } from '@ionic/angular';
 import { AuthService } from 'src/app/services/auth.service';
 import { DataService } from 'src/app/services/data.service';
 import { FirebaseService } from 'src/app/services/firebase.service';
+import { AppConstants } from 'src/app/shared/constants/app-constants';
 import { HeaderComponent } from 'src/app/shared/header/header.component';
 import { ProgressBarComponent } from 'src/app/shared/progress-bar/progress-bar.component';
 import { Campain0Page } from './campain0.page';
@@ -29,6 +30,8 @@ describe('Campain0Page power hint', () => {
   let fixture: ComponentFixture<Campain0Page>;
   let alertController: jasmine.SpyObj<AlertController>;
   let restoreHealth: jasmine.Spy;
+  let loseHealth: jasmine.Spy;
+  let router: jasmine.SpyObj<Router>;
   let routeParams: { starScreen?: string };
   let campaignQuestions: { id: number; pts: number }[];
   const power = signal(0);
@@ -40,6 +43,8 @@ describe('Campain0Page power hint', () => {
     routeParams = {};
     campaignQuestions = [];
     restoreHealth = jasmine.createSpy('restoreHealth');
+    loseHealth = jasmine.createSpy('loseHealth');
+    router = jasmine.createSpyObj<Router>('Router', ['navigate']);
     alertController = jasmine.createSpyObj<AlertController>('AlertController', ['create']);
     const alert = jasmine.createSpyObj<HTMLIonAlertElement>('alert', ['present']);
     alert.present.and.resolveTo();
@@ -56,6 +61,7 @@ describe('Campain0Page power hint', () => {
             correctNumber: correctAnswers,
             timeBonus: signal(0),
             restoreHealth,
+            loseHealth,
             getAppPlayerDataFromLocal: () => ({}),
             calculatePercentageOfCurrentCampaign: () => Promise.resolve({
               questions: campaignQuestions,
@@ -67,7 +73,7 @@ describe('Campain0Page power hint', () => {
         { provide: FirebaseService, useValue: {} },
         { provide: AlertController, useValue: alertController },
         { provide: ModalController, useValue: {} },
-        { provide: Router, useValue: {} },
+        { provide: Router, useValue: router },
         { provide: Location, useValue: {} },
         { provide: ActivatedRoute, useValue: { snapshot: { params: routeParams } } },
       ],
@@ -159,6 +165,31 @@ describe('Campain0Page power hint', () => {
     wrapper.remove();
     tick(1000);
   }));
+
+  it('only damages health and exits when the exit is confirmed', async () => {
+    const removeItem = spyOn(localStorage, 'removeItem');
+    await fixture.componentInstance.exitCampaign();
+    const options = alertController.create.calls.mostRecent().args[0];
+    expect(options?.message).toContain('30 health damage');
+    const buttons = options?.buttons;
+    const stay = buttons?.find((button) => typeof button !== 'string' && button.role === 'cancel');
+    const exit = buttons?.find((button) => typeof button !== 'string' && button.role === 'confirm');
+    expect(stay).toBeDefined();
+    if (!stay || typeof stay === 'string' || !exit || typeof exit === 'string' || !exit.handler) {
+      fail('Missing exit confirmation buttons');
+      return;
+    }
+
+    stay.handler?.(undefined);
+    expect(loseHealth).not.toHaveBeenCalled();
+    expect(removeItem).not.toHaveBeenCalled();
+    expect(router.navigate).not.toHaveBeenCalled();
+
+    exit.handler(undefined);
+    expect(loseHealth).toHaveBeenCalledOnceWith(30);
+    expect(removeItem).toHaveBeenCalledOnceWith(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS);
+    expect(router.navigate).toHaveBeenCalledOnceWith(['tabs/home/game', 1, 1]);
+  });
 
   for (const [type, health] of [['normal', 20], ['special', 40], ['critical', 60]] as const) {
     it(`applies ${health} health when a ${type} strike is confirmed`, async () => {

@@ -447,14 +447,16 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
         role: 'confirm',
         cssClass: 'ask-btn-danger',
         handler: () => {
+          this.dataService.loseHealth(30);
           localStorage.removeItem(AppConstants.LK_VISIT_CAMPAIGN_QUESTIONS);
           this.router.navigate([`tabs/home/game`, this.chapterId, this.gameId]);
         },
       },
     ];
     const alert = await this.alertController.create({
+      cssClass: 'river-alert',
       header: 'Exit Campaign 🚸',
-      message: 'The score for the current Campaign will be lost',
+      message: 'The progress for the current Campaign will be lost</br> If you retreat you will suffer 30 health damage.',
       buttons: alertButtons,
       mode: 'ios',
     });

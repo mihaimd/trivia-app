@@ -69,6 +69,22 @@
           <div class="progress" #progress></div>
         </div>
       </div>
+      @if (starScreen) {
+      <button
+        [class.blue]="true"
+        class="campaign-btn"
+        type="button"
+        (click)="backToStory2()"
+        [disabled]="isClickedContinue"
+      >
+        <div class="button-text fs1-3rem">Continue</div>
+      </button>
+      }
+      @if (!starScreen) {
+      <button class="campaign-btn red" type="button" (click)="exitCampaign()">
+        <div class="button-text fs1-3rem">Exit</div>
+      </button>
+      }
     </div>
     <div class="section3">
       @if (starScreen) {
