@@ -47,10 +47,12 @@ export const routes: Routes = [
       },
       {
         path: 'home/campain0/:chapterId/:gameId/:campaignId/:starScreen',
+        data: { hideNavigation: true },
         loadComponent: () => import('./game/campain0/campain0.page').then(m => m.Campain0Page)
       },
       {
         path: 'home/q-detail/:chapterId/:gameId/:campaignId/:questionId/:lastQuestion/:isRiverQuestion',
+        data: { hideNavigation: true },
         loadComponent: () => import('./q-detail/q-detail.page').then(m => m.QDetailPage)
       },
       {

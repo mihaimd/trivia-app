@@ -1,7 +1,7 @@
 <ion-app>
   <!-- <app-side-menu></app-side-menu> -->
   <!-- <ion-split-pane when="xs" contentId="main"> -->
-  <ion-menu contentId="main-content" side="start" menuId="mainMenuHere">
+  <ion-menu contentId="main-content" side="start" menuId="mainMenuHere" [swipeGesture]="!navigation.hidden()">
     <ion-content class="bg-dark">
       <ion-card class="ion-no-margin bg-dark h-fill" style="border-radius: 0px">
         <ion-card-content class="ion-no-padding">

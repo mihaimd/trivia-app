@@ -22,6 +22,7 @@ import {
 } from 'ionicons/icons';
 import { AppConstants } from '../shared/constants/app-constants';
 import { SoundService } from '../services/sound.service';
+import { NavigationVisibilityService } from '../services/navigation-visibility.service';
 
 @Component({
   selector: 'app-tabs',
@@ -38,6 +39,7 @@ import { SoundService } from '../services/sound.service';
 export class TabsPage {
   private router = inject(Router);
   private sound = inject(SoundService);
+  readonly navigation = inject(NavigationVisibilityService);
 
   constructor() {
     addIcons({

@@ -17,6 +17,7 @@ import {
 import { DataService } from './services/data.service';
 import { FirebaseService, UserData } from './services/firebase.service';
 import { AuthService } from './services/auth.service';
+import { NavigationVisibilityService } from './services/navigation-visibility.service';
 import { SettingsService } from './services/settings.service';
 import { AppConstants } from './shared/constants/app-constants';
 import { Router } from '@angular/router';
@@ -52,6 +53,7 @@ declare var CdvPurchase: any;
   ],
 })
 export class AppComponent {
+  readonly navigation = inject(NavigationVisibilityService);
   country: string = AppConstants.DEFAULT_COUNTRY;
   country_code: string = AppConstants.DEFAULT_COUNTRY_CODE;
   player: UserData | undefined;

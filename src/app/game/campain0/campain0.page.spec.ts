@@ -1,6 +1,7 @@
 import { Location } from '@angular/common';
 import { Component, EventEmitter, Input, Output, signal } from '@angular/core';
 import { ComponentFixture, fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AlertController, ModalController } from '@ionic/angular';
 import { AuthService } from 'src/app/services/auth.service';
@@ -11,7 +12,9 @@ import { ProgressBarComponent } from 'src/app/shared/progress-bar/progress-bar.c
 import { Campain0Page } from './campain0.page';
 
 @Component({ selector: 'app-header', template: '' })
-class HeaderStubComponent {}
+class HeaderStubComponent {
+  @Input() menuButton = true;
+}
 
 @Component({ selector: 'app-progress-bar', template: '' })
 class ProgressBarStubComponent {
@@ -91,6 +94,13 @@ describe('Campain0Page power hint', () => {
     power.set(0);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.power-tap-hint')).toBeNull();
+    tick(1000);
+  }));
+
+  it('hides the hamburger button in the campaign header', fakeAsync(() => {
+    fixture.detectChanges();
+    const header = fixture.debugElement.query(By.directive(HeaderStubComponent));
+    expect(header.componentInstance.menuButton).toBeFalse();
     tick(1000);
   }));
 
