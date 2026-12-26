@@ -124,6 +124,7 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
     this.gameId = parseInt(XPARAMS['gameId']);
     this.campaignId = parseInt(XPARAMS['campaignId']);
     this.starScreen = XPARAMS['starScreen'] === 'true';
+    const correctAnswers = this.starScreen ? this.dataService.correctNumber() : 0;
     this.dataService
       .calculatePercentageOfCurrentCampaign(this.campaignId)
       .then((currentCampaignPercentage) => {
@@ -136,7 +137,7 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
         );
         this.droppedOnTarget = this.questions.length;
         if (this.starScreen) {
-          this.triggerProgress();
+          this.triggerProgress(correctAnswers, currentCampaignPercentage.totalQuestion);
         }
       });
   }
@@ -217,11 +218,11 @@ export class Campain0Page implements OnInit, AfterViewInit, OnDestroy {
     );
   }
 
-  triggerProgress() {
+  triggerProgress(correctAnswers: number, totalQuestions: number) {
     this.progress.nativeElement.style.height = '0%';
-    const proc =
-      (this.dataService.correctNumber() * 100) / this.questions.length;
-    /* debugger; */
+    const proc = totalQuestions > 0
+      ? Math.min(100, Math.max(0, correctAnswers * 100 / totalQuestions))
+      : 0;
     setTimeout(() => {
       this.progress.nativeElement.style.height = `${proc}%`;
     }, 1000);

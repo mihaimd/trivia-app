@@ -26,10 +26,16 @@ describe('Campain0Page power hint', () => {
   let fixture: ComponentFixture<Campain0Page>;
   let alertController: jasmine.SpyObj<AlertController>;
   let restoreHealth: jasmine.Spy;
+  let routeParams: { starScreen?: string };
+  let campaignQuestions: { id: number; pts: number }[];
   const power = signal(0);
+  const correctAnswers = signal(0);
 
   beforeEach(() => {
     power.set(0);
+    correctAnswers.set(0);
+    routeParams = {};
+    campaignQuestions = [];
     restoreHealth = jasmine.createSpy('restoreHealth');
     alertController = jasmine.createSpyObj<AlertController>('AlertController', ['create']);
     const alert = jasmine.createSpyObj<HTMLIonAlertElement>('alert', ['present']);
@@ -44,9 +50,14 @@ describe('Campain0Page power hint', () => {
             currentPowerProgress: power,
             currentLifeProgress: signal(100),
             campaignScore: signal(0),
+            correctNumber: correctAnswers,
+            timeBonus: signal(0),
             restoreHealth,
             getAppPlayerDataFromLocal: () => ({}),
-            calculatePercentageOfCurrentCampaign: () => Promise.resolve({ questions: [] }),
+            calculatePercentageOfCurrentCampaign: () => Promise.resolve({
+              questions: campaignQuestions,
+              totalQuestion: campaignQuestions.length,
+            }),
           },
         },
         { provide: AuthService, useValue: { getUserProfileFromLocal: () => undefined } },
@@ -55,7 +66,7 @@ describe('Campain0Page power hint', () => {
         { provide: ModalController, useValue: {} },
         { provide: Router, useValue: {} },
         { provide: Location, useValue: {} },
-        { provide: ActivatedRoute, useValue: { snapshot: { params: {} } } },
+        { provide: ActivatedRoute, useValue: { snapshot: { params: routeParams } } },
       ],
     }).overrideComponent(Campain0Page, {
       remove: { imports: [HeaderComponent, ProgressBarComponent] },
@@ -80,6 +91,62 @@ describe('Campain0Page power hint', () => {
     power.set(0);
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('.power-tap-hint')).toBeNull();
+    tick(1000);
+  }));
+
+  it('fills only the results pendant using all questions, even after the answer count resets', fakeAsync(() => {
+    campaignQuestions = [
+      { id: 1, pts: 20 }, { id: 2, pts: 20 },
+      { id: 3, pts: 20 }, { id: 4, pts: 20 },
+    ];
+    routeParams.starScreen = 'true';
+    correctAnswers.set(3);
+    spyOn(localStorage, 'getItem').and.returnValue('[1,2,3,4]');
+    spyOn(localStorage, 'removeItem');
+    spyOn(fixture.componentInstance, 'backToStory').and.callFake(async () => {
+      correctAnswers.set(0);
+    });
+    spyOn(fixture.componentInstance, 'showAd').and.resolveTo();
+
+    fixture.detectChanges();
+    tick(1000);
+    const fill: HTMLElement = fixture.nativeElement.querySelector('.progress-container .progress');
+    expect(fixture.componentInstance.questions.length).toBe(0);
+    expect(fill.style.height).toBe('75%');
+    tick(4000);
+  }));
+
+  it('keeps the results pendant empty when there are no campaign questions', fakeAsync(() => {
+    routeParams.starScreen = 'true';
+    correctAnswers.set(1);
+    spyOn(localStorage, 'getItem').and.returnValue('[]');
+    spyOn(localStorage, 'removeItem');
+    spyOn(fixture.componentInstance, 'backToStory').and.resolveTo();
+    spyOn(fixture.componentInstance, 'showAd').and.resolveTo();
+
+    fixture.detectChanges();
+    tick(1000);
+    expect(fixture.nativeElement.querySelector('.progress').style.height).toBe('0%');
+    tick(4000);
+  }));
+
+  it('aligns the overlay with the pendant without blocking interactions', fakeAsync(() => {
+    fixture.detectChanges();
+    const wrapper = fixture.nativeElement.querySelector('.pendant-wrapper').cloneNode(true) as HTMLElement;
+    wrapper.style.position = 'relative';
+    wrapper.style.height = '500px';
+    document.body.appendChild(wrapper);
+    const pendant = wrapper.querySelector('.pendant')!;
+    const overlay = wrapper.querySelector('.progress-container')!;
+    const pendantRect = pendant.getBoundingClientRect();
+    const overlayRect = overlay.getBoundingClientRect();
+
+    expect(overlayRect.left).toBeCloseTo(pendantRect.left, 1);
+    expect(overlayRect.top).toBeCloseTo(pendantRect.top, 1);
+    expect(overlayRect.width).toBeCloseTo(pendantRect.width, 1);
+    expect(overlayRect.height).toBeCloseTo(pendantRect.height, 1);
+    expect(getComputedStyle(overlay).pointerEvents).toBe('none');
+    wrapper.remove();
     tick(1000);
   }));
 
