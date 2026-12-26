@@ -1,8 +1,7 @@
 import { Component, Input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { ModalController } from '@ionic/angular';
-import { HeaderComponent } from '../header/header.component';
+import { IonContent, ModalController } from '@ionic/angular';
 import { ModalComponent } from './modal.component';
 
 @Component({ selector: 'app-header', template: '' })
@@ -24,9 +23,10 @@ describe('ModalComponent', () => {
         { provide: Router, useValue: {} },
       ],
     }).overrideComponent(ModalComponent, {
-      set: { providers: [] },
-      remove: { imports: [HeaderComponent] },
-      add: { imports: [HeaderStubComponent] },
+      set: {
+        providers: [{ provide: ModalController, useValue: modalController }],
+        imports: [IonContent, HeaderStubComponent],
+      },
     });
     fixture = TestBed.createComponent(ModalComponent);
     component = fixture.componentInstance;

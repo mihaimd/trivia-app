@@ -176,6 +176,8 @@ describe('Campain0Page power hint', () => {
   }));
 
   it('shows the retreat modal only after confirmation and goes home when dismissed', fakeAsync(() => {
+    fixture.destroy();
+    fixture = TestBed.createComponent(Campain0Page);
     const removeItem = spyOn(localStorage, 'removeItem');
     let dismissModal = () => {};
     modal.onWillDismiss.and.returnValue(new Promise((resolve) => {
@@ -222,6 +224,8 @@ describe('Campain0Page power hint', () => {
   }));
 
   it('still opens the defeat modal when health runs out', fakeAsync(() => {
+    fixture.destroy();
+    fixture = TestBed.createComponent(Campain0Page);
     modal.onWillDismiss.and.resolveTo({ data: { path: 'tabs/lives' } });
     health.set(0);
     tick(1000);
