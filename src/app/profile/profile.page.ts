@@ -18,6 +18,7 @@ import {
   IonMenuButton,
   IonSpinner,
   MenuController,
+  ModalController,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -46,6 +47,7 @@ import { CountryDropdownComponent } from '../shared/country-dropdown/country-dro
 import { Keyboard } from '@capacitor/keyboard';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
+import { HeroSleepComponent } from '../shared/hero-sleep/hero-sleep.component';
 
 @Component({
   selector: 'app-profile',
@@ -79,6 +81,7 @@ export class ProfilePage implements OnInit {
   private menuCtrl = inject(MenuController);
   private router = inject(Router);
   private alertController = inject(AlertController);
+  private modalController = inject(ModalController);
 
   spinner: string | null;
   country: string = AppConstants.DEFAULT_COUNTRY;
@@ -114,6 +117,16 @@ export class ProfilePage implements OnInit {
   }
 
   ngOnInit() {}
+  async openHeroSleep(): Promise<void> {
+    const modal = await this.modalController.create({
+      component: HeroSleepComponent,
+      backdropDismiss: false,
+    });
+    await modal.present();
+    await modal.onDidDismiss();
+    this.currentUser = this.authService.getUserProfileFromLocal();
+  }
+
   ionViewWillEnter() {
     this.currentUser = this.authService.getUserProfileFromLocal();
     this.CRQ = this.dataService.getCompletedRiverQuestionsFromLocal();

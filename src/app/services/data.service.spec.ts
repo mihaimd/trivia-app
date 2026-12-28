@@ -60,6 +60,18 @@ describe('DataService health recovery', () => {
     expect(storage.has('endTime')).toBeFalse();
   }));
 
+  it('fully restores depleted health and stops recovery for the sleep reward', fakeAsync(() => {
+    const service = TestBed.inject(DataService);
+    service.currentLifeProgress.set(0);
+    service.startCountdown(100 * 120);
+    service.restoreHealth(100);
+
+    expect(service.currentLifeProgress()).toBe(100);
+    expect(service.lifeCounterRunning()).toBeFalse();
+    expect(storage.get('savedLifeProgress')).toBe('100');
+    expect(storage.has('endTime')).toBeFalse();
+  }));
+
   it('keeps damage and extends an active recovery timer', fakeAsync(() => {
     const service = TestBed.inject(DataService);
     service.currentLifeProgress.set(60);

@@ -57,6 +57,8 @@ export interface UserData {
   skill: string;
   adsRemoved: boolean;
   adFreeUntil?: number;
+  lastHeroSleepDay?: string;
+  lastHeroSleepClaimId?: string;
   flagURL?: string;
   isChallengeStart?: boolean;
   mySeasons?: MySeasons[];
@@ -125,6 +127,24 @@ export class FirebaseService {
       const totalGoldCoins = user.totalGoldCoins - AppConstants.AD_FREE_COST;
       transaction.update(docRef, { totalGoldCoins, adFreeUntil: until });
       return { status: 'purchased' as const, totalGoldCoins, adFreeUntil: until };
+    });
+  }
+
+  claimHeroSleep(uid: string, day: string, claimId: string): Promise<boolean> {
+    const docRef = doc(this.firestore, `${AppConstants.FB_REF_USERS}/${uid}`);
+    return runTransaction(this.firestore, async (transaction) => {
+      const snapshot = await transaction.get(docRef);
+      if (!snapshot.exists()) {
+        throw new Error('User profile not found');
+      }
+      if (snapshot.data()['lastHeroSleepClaimId'] === claimId) {
+        return true;
+      }
+      if (snapshot.data()['lastHeroSleepDay'] === day) {
+        return false;
+      }
+      transaction.update(docRef, { lastHeroSleepDay: day, lastHeroSleepClaimId: claimId });
+      return true;
     });
   }
 

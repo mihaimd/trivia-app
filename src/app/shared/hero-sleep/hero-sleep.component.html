@@ -1,0 +1,23 @@
+<ion-content>
+  <div class="content-wrapper">
+    <div class="sidebarBox">
+      <div class="content">
+        <div class="ion-margin">
+          Watch an ad to put your hero to sleep and restore health to 100%.
+          You can do this once a day.
+        </div>
+        @if (error) {
+        <div class="ion-margin" role="alert">{{ error }}</div>
+        }
+        <button class="blue" type="button" [disabled]="busy" (click)="sleep()">
+          <div class="button-text fs1-3rem">{{ busy ? 'Please wait...' : 'Put hero to sleep' }}</div>
+        </button>
+        @if (canClose) {
+        <button class="red ion-margin-top" type="button" (click)="close()">
+          <div class="button-text fs1-3rem">Cancel</div>
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+</ion-content>

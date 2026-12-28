@@ -18,7 +18,8 @@ export const environment = {
   OAuthClientId: '623990066015-9gtqt4fl6op49tuofgsu9e2sl9okstcp.apps.googleusercontent.com',
   admob: {
     androidAppId: 'ca-app-pub-2627242521523254~2888460785',
-    androidInterstitialAdUnitId: 'ca-app-pub-2627242521523254/8791701760'
+    androidInterstitialAdUnitId: 'ca-app-pub-2627242521523254/8791701760',
+    androidRewardedAdUnitId: 'ca-app-pub-3940256099942544/5224354917'
   }
 };
 
