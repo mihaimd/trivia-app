@@ -3,6 +3,7 @@ import { fakeAsync, TestBed, tick } from '@angular/core/testing';
 import { ModalController } from '@ionic/angular';
 import { AuthService } from './auth.service';
 import { DataService } from './data.service';
+import { AppConstants } from '../shared/constants/app-constants';
 
 describe('DataService health recovery', () => {
   let storage: Map<string, string>;
@@ -17,6 +18,7 @@ describe('DataService health recovery', () => {
       nextFrame = callback;
       return 1;
     });
+
     spyOn(window, 'cancelAnimationFrame');
     TestBed.configureTestingModule({
       providers: [
@@ -151,4 +153,45 @@ describe('DataService health recovery', () => {
     expect(service.lifeCounterRunning()).toBeFalse();
     expect(storage.has('endTime')).toBeFalse();
   }));
+});
+
+describe('DataService ad-free period', () => {
+  let service: DataService;
+  let profile: { adsRemoved: boolean; adFreeUntil?: number };
+
+  beforeEach(() => {
+    profile = { adsRemoved: false, adFreeUntil: Date.now() + 60000 };
+    TestBed.configureTestingModule({
+      providers: [
+        DataService,
+        { provide: HttpClient, useValue: {} },
+        { provide: AuthService, useValue: { getUserProfileFromLocal: () => profile } },
+        { provide: ModalController, useValue: {} },
+      ],
+    });
+    spyOn(localStorage, 'getItem').and.returnValue(null);
+    spyOn(localStorage, 'setItem');
+    service = TestBed.inject(DataService);
+    spyOn(service, 'getAppPlayerDataFromLocal').and.returnValue({
+      completedCampaigns: [], completedCampaignsIds: [1],
+    });
+    spyOn(service, 'getCompletedRiverQuestionsFromLocal').and.returnValue({
+      questionIds: [1, 2, 3], questions: [],
+    });
+  });
+
+  it('suppresses automatic ads until expiry without consuming the ad schedule', () => {
+    expect(service.canShowAds(AppConstants.SOLO)).toBeFalse();
+    expect(service.canShowAds(AppConstants.CHALLENGE)).toBeFalse();
+    expect(localStorage.setItem).not.toHaveBeenCalled();
+    profile.adFreeUntil = Date.now();
+    expect(service.canShowAds(AppConstants.SOLO)).toBeTrue();
+    expect(service.canShowAds(AppConstants.CHALLENGE)).toBeTrue();
+  });
+
+  it('preserves permanent ad removal after the temporary period expires', () => {
+    profile.adsRemoved = true;
+    profile.adFreeUntil = Date.now() - 1;
+    expect(service.canShowAds(AppConstants.SOLO)).toBeFalse();
+  });
 });

@@ -18,7 +18,8 @@ import {
   Query,
   DocumentData,
   QueryDocumentSnapshot,
-  startAfter
+  startAfter,
+  runTransaction
 } from '@angular/fire/firestore';
 
 import { from, map, Observable, of } from 'rxjs';
@@ -55,6 +56,7 @@ export interface UserData {
   lastActive: Timestamp;
   skill: string;
   adsRemoved: boolean;
+  adFreeUntil?: number;
   flagURL?: string;
   isChallengeStart?: boolean;
   mySeasons?: MySeasons[];
@@ -98,6 +100,32 @@ export class FirebaseService {
   updateUser(uid: string, partial: Partial<UserData>): Promise<void> {
     const docRef = doc(this.firestore, `${AppConstants.FB_REF_USERS}/${uid}`);
     return updateDoc(docRef, partial);
+  }
+
+  purchaseAdFree(uid: string, now: number, until: number): Promise<
+    { status: 'purchased'; totalGoldCoins: number; adFreeUntil: number } |
+    { status: 'already-active' } | { status: 'insufficient' }
+  > {
+    const docRef = doc(this.firestore, `${AppConstants.FB_REF_USERS}/${uid}`);
+    return runTransaction(this.firestore, async (transaction) => {
+      const snapshot = await transaction.get(docRef);
+      if (!snapshot.exists()) {
+        throw new Error('User profile not found');
+      }
+      const user = snapshot.data() as UserData;
+      if (user.adsRemoved || (user.adFreeUntil ?? 0) > now) {
+        return { status: 'already-active' as const };
+      }
+      if (!Number.isFinite(user.totalGoldCoins)) {
+        throw new Error('Invalid gold coin balance');
+      }
+      if (user.totalGoldCoins < AppConstants.AD_FREE_COST) {
+        return { status: 'insufficient' as const };
+      }
+      const totalGoldCoins = user.totalGoldCoins - AppConstants.AD_FREE_COST;
+      transaction.update(docRef, { totalGoldCoins, adFreeUntil: until });
+      return { status: 'purchased' as const, totalGoldCoins, adFreeUntil: until };
+    });
   }
 
   deleteUser(uid: string): Promise<void> {

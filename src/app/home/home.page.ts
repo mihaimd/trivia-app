@@ -81,6 +81,7 @@ export class HomePage {
   public currentSeason: Seasons | undefined;
   public nextSeason: Seasons | undefined;
   isModalOpen: boolean = false;
+  private adFreeOfferOpen = false;
   // imageUrl: string = '';
   constructor() {
     this.authService.guestUserSubject
@@ -268,6 +269,91 @@ export class HomePage {
 
   goToGoldCoin() {
     this.router.navigate(['tabs/home/gold-coins']);
+  }
+
+  async offerAdFree(): Promise<void> {
+    if (this.adFreeOfferOpen) return;
+    this.adFreeOfferOpen = true;
+    try {
+      const alert = await this.alertController.create({
+        cssClass: 'river-alert',
+        header: 'Go Ad-Free',
+        message: 'Remove automatic ads for one month for 20 gold coins.',
+        buttons: [
+          { text: 'CANCEL', role: 'cancel', cssClass: 'ask-btn-success' },
+          { text: 'CONFIRM', role: 'confirm', cssClass: 'ask-btn-danger' },
+        ],
+        mode: 'ios',
+      });
+      await alert.present();
+      const { role } = await alert.onDidDismiss();
+      if (role !== 'confirm') return;
+
+      const user = this.authService.getUserProfileFromLocal();
+      if (!user) {
+        await this.showAdFreeMessage('Unable to purchase', 'Your player profile is unavailable.');
+        return;
+      }
+      const now = Date.now();
+      const expiry = new Date(now);
+      const day = expiry.getUTCDate();
+      expiry.setUTCDate(1);
+      expiry.setUTCMonth(expiry.getUTCMonth() + 2, 0);
+      expiry.setUTCDate(Math.min(day, expiry.getUTCDate()));
+      const until = expiry.getTime();
+
+      if (this.authService.isGuest(user)) {
+        if (user.adsRemoved || (user.adFreeUntil ?? 0) > now) {
+          await this.showAdFreeMessage('Already Ad-Free', 'You already have an active ad-free period.');
+          return;
+        }
+        if (!Number.isFinite(user.totalGoldCoins)) {
+          throw new Error('Invalid gold coin balance');
+        }
+        if (user.totalGoldCoins < AppConstants.AD_FREE_COST) {
+          await this.showAdFreeMessage('Not enough gold', 'You need 20 gold coins to go ad-free.');
+          return;
+        }
+        user.totalGoldCoins -= AppConstants.AD_FREE_COST;
+        user.adFreeUntil = until;
+        this.authService.saveUserProfileInLocal(user);
+      } else {
+        const result = await this.firebaseService.purchaseAdFree(user.uid, now, until);
+        if (result.status === 'already-active') {
+          await this.showAdFreeMessage('Already Ad-Free', 'You already have an active ad-free period.');
+          return;
+        }
+        if (result.status === 'insufficient') {
+          await this.showAdFreeMessage('Not enough gold', 'You need 20 gold coins to go ad-free.');
+          return;
+        }
+        const latestUser = this.authService.getUserProfileFromLocal();
+        if (latestUser?.uid === user.uid) {
+          this.authService.saveUserProfileInLocal({
+            ...latestUser,
+            totalGoldCoins: result.totalGoldCoins,
+            adFreeUntil: result.adFreeUntil,
+          });
+        }
+      }
+      await this.showAdFreeMessage('Ad-Free Activated', 'Automatic ads are disabled for one month.');
+    } catch (error) {
+      console.error('Unable to purchase ad-free:', error);
+      await this.showAdFreeMessage('Unable to purchase', 'Could not activate ad-free. Please try again.');
+    } finally {
+      this.adFreeOfferOpen = false;
+    }
+  }
+
+  private async showAdFreeMessage(header: string, message: string): Promise<void> {
+    const alert = await this.alertController.create({
+      cssClass: 'river-alert',
+      header,
+      message,
+      buttons: ['OK'],
+      mode: 'ios',
+    });
+    await alert.present();
   }
 
   yProgressWidth(): string {

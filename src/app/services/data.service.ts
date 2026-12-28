@@ -453,8 +453,7 @@ export class DataService {
 
   canShowAds(gameType: string): boolean {
     const currentUser = this.authService.getUserProfileFromLocal();
-    const adsRemoved = currentUser ? currentUser.adsRemoved : false;
-    if (adsRemoved) return false;
+    if (currentUser?.adsRemoved || (currentUser?.adFreeUntil ?? 0) > Date.now()) return false;
 
     const appPlayerData = this.getAppPlayerDataFromLocal();
     const completedRiverQuestions = this.getCompletedRiverQuestionsFromLocal();

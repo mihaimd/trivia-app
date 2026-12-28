@@ -30,6 +30,7 @@ export class AppConstants {
     public static readonly GAME_CHALLENGE_TOTAL_QUESTIONS: number = 480;
 
     // For Ads
+    public static readonly AD_FREE_COST: number = 20;
     public static readonly SOLO_ADS_PLAY_EACH_CAMPAIGN: number = 1;
     public static readonly CHALLENGE_ADS_PLAY_EACH_QUESTION: number = 3;
     public static readonly SUB_SEQUENT_LEVEL_EVENRY: number = 5000;
