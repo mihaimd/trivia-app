@@ -168,13 +168,13 @@ export class SignupPage implements OnInit {
 
   async signInWithFacebook() {
     this.spinner = 'Facebook';
-    // Ask for location permission before attempting sign-in
-    await this.askUserToLocationPermission();
+    if (Capacitor.isNativePlatform()) {
+      await this.askUserToLocationPermission();
+    }
     if (this.country && this.country_code) {
       this.authService
         .signInWithFacebook()
         .then((result) => {
-          console.log('NATIVE_LOGIN_WITH_FACEBOOK::', result);
           const { user } = result;
           if (user) {
             const userData: UserData = this.makeDataForUsersCollection(result);
@@ -183,9 +183,9 @@ export class SignupPage implements OnInit {
             this.spinner = null;
           }
         })
-        .catch((reason: any) => {
-          console.error('NATIVE_LOGIN_WITH_FACEBOOK::', reason);
+        .catch((reason: unknown) => {
           this.spinner = null;
+          void this.authService.showFacebookSignInError(reason);
         });
     } else {
       // Handle the case where country or country_code is not available

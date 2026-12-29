@@ -210,7 +210,9 @@ export class ProfilePage implements OnInit {
   }
   async signInWithFacebook() {
     this.spinner = 'Facebook';
-    await this.askUserToLocationPermission();
+    if (Capacitor.isNativePlatform()) {
+      await this.askUserToLocationPermission();
+    }
     if (this.country && this.country_code) {
       this.authService
         .signInWithFacebook()
@@ -218,13 +220,17 @@ export class ProfilePage implements OnInit {
           const { user } = result;
           if (user) {
             this.makeDataForUsersCollection(result);
+          } else {
+            this.spinner = null;
           }
         })
-        .catch((reason: any) => {
+        .catch((reason: unknown) => {
           this.spinner = null;
+          void this.authService.showFacebookSignInError(reason);
         });
     } else {
-      // Handle the case where country or country_code is not available
+      console.warn('Country or country code is not available');
+      this.spinner = null;
     }
   }
   async askUserToLocationPermission() {

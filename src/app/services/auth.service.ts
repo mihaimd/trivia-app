@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Auth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, user, GoogleAuthProvider, signInWithPopup, signInWithCredential } from '@angular/fire/auth';
 import { AlertController, ModalController } from '@ionic/angular';
 import { FacebookAuthProvider, User, UserCredential } from 'firebase/auth';
+import { FirebaseError } from 'firebase/app';
 import { Observable, of, map, BehaviorSubject } from 'rxjs';
 import { switchMap } from 'rxjs/operators';
 import { UserData } from './firebase.service';
@@ -45,10 +46,20 @@ export class AuthService {
   
   async signInWithFacebook(): Promise<UserCredential> {
     const provider = new FacebookAuthProvider();
-    provider.setCustomParameters({
-      'scope': 'email,public_profile'
-    });
+    provider.addScope('email');
+    provider.addScope('public_profile');
     return await signInWithPopup(this.auth, provider);
+  }
+
+  async showFacebookSignInError(error: unknown): Promise<void> {
+    console.error('Facebook sign-in failed:', error);
+    const code = error instanceof FirebaseError ? ` (${error.code})` : '';
+    const alert = await this.alertController.create({
+      header: 'Facebook sign-in failed',
+      message: `Could not sign in with Facebook${code}. Please try again.`,
+      buttons: ['OK'],
+    });
+    await alert.present();
   }
 
   signUp(email: string, password: string): Promise<any> {

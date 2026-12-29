@@ -9,6 +9,8 @@ import { AvatarComponent } from '../shared/avatar/avatar.component';
 import { CountryDropdownComponent } from '../shared/country-dropdown/country-dropdown.component';
 import { HeroSleepComponent } from '../shared/hero-sleep/hero-sleep.component';
 import { ProfilePage } from './profile.page';
+import { Capacitor } from '@capacitor/core';
+import { UserCredential } from 'firebase/auth';
 
 @Component({ selector: 'app-avatar', template: '' })
 class AvatarStubComponent {
@@ -62,5 +64,60 @@ describe('ProfilePage hero sleep', () => {
     });
     expect(modal.present).toHaveBeenCalledTimes(1);
     expect(fixture.componentInstance.currentUser).toBe(updatedUser);
+  });
+});
+
+describe('ProfilePage Facebook sign-in', () => {
+  let page: ProfilePage;
+  let auth: jasmine.SpyObj<AuthService>;
+
+  beforeEach(() => {
+    auth = jasmine.createSpyObj<AuthService>('AuthService', [
+      'getUserProfileFromLocal', 'signInWithFacebook', 'showFacebookSignInError',
+    ]);
+    auth.getUserProfileFromLocal.and.returnValue(undefined);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: auth },
+        { provide: DataService, useValue: {
+          getAvatars: () => [],
+          getCompletedRiverQuestionsFromLocal: () => ({ questions: [], questionIds: [] }),
+          getAppPlayerDataFromLocal: () => ({ completedCampaigns: [], completedCampaignsIds: [] }),
+        } },
+        { provide: FirebaseService, useValue: {} },
+        { provide: Router, useValue: {} },
+        { provide: AlertController, useValue: {} },
+        { provide: MenuController, useValue: {} },
+        { provide: ModalController, useValue: {} },
+      ],
+    });
+    page = TestBed.runInInjectionContext(() => new ProfilePage());
+    spyOn(Capacitor, 'isNativePlatform').and.returnValue(false);
+  });
+
+  it('starts the popup immediately and uses the signed-in account', async () => {
+    const result = { user: { uid: 'facebook-user' }, providerId: 'facebook.com' } as UserCredential;
+    auth.signInWithFacebook.and.resolveTo(result);
+    spyOn(page, 'askUserToLocationPermission');
+    spyOn(page, 'makeDataForUsersCollection');
+
+    const login = page.signInWithFacebook();
+    expect(auth.signInWithFacebook).toHaveBeenCalled();
+    expect(page.askUserToLocationPermission).not.toHaveBeenCalled();
+    await login;
+
+    expect(page.makeDataForUsersCollection).toHaveBeenCalledWith(result);
+  });
+
+  it('clears the spinner and displays popup errors', async () => {
+    const error = new Error('popup failed');
+    auth.signInWithFacebook.and.rejectWith(error);
+    auth.showFacebookSignInError.and.resolveTo();
+
+    await page.signInWithFacebook();
+    await Promise.resolve();
+
+    expect(page.spinner).toBeNull();
+    expect(auth.showFacebookSignInError).toHaveBeenCalledWith(error);
   });
 });
