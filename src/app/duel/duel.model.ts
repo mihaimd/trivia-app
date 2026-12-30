@@ -1,4 +1,5 @@
 export const DUEL_MAX_SCORE = 10000;
+export const DUEL_START_SCORE = 3750;
 export const DUEL_ROUNDS_TO_WIN = 2;
 export const DUEL_MAX_HP = 100;
 export const DUEL_MAX_POWER = 100;
@@ -35,7 +36,7 @@ export interface DuelState {
 }
 
 export function clampDuelScore(score: number | undefined): number {
-  return Math.min(DUEL_MAX_SCORE, Math.max(0, score || 0));
+  return Math.min(DUEL_MAX_SCORE, Math.max(0, score ?? DUEL_START_SCORE));
 }
 
 export function getDuelLeague(score: number): DuelLeague {
@@ -43,6 +44,14 @@ export function getDuelLeague(score: number): DuelLeague {
   if (score <= 5000) return 'Silver';
   if (score <= 7500) return 'Gold';
   return 'Diamond';
+}
+
+export function getDuelLeagueProgress(score: number): { league: DuelLeague; maximum: number; percent: number } {
+  const clamped = clampDuelScore(score);
+  const league = getDuelLeague(clamped);
+  const minimum = league === 'Bronze' ? 0 : league === 'Silver' ? 2500 : league === 'Gold' ? 5000 : 7500;
+  const maximum = minimum + 2500;
+  return { league, maximum, percent: (clamped - minimum) / (maximum - minimum) * 100 };
 }
 
 export function closestOpponent<T extends DuelPlayer>(

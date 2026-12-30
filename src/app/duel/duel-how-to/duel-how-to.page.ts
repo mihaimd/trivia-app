@@ -12,7 +12,7 @@ import {
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { DuelMatchmakingService } from '../duel-matchmaking.service';
-import { clampDuelScore, getDuelLeague } from '../duel.model';
+import { DUEL_START_SCORE, clampDuelScore, getDuelLeague } from '../duel.model';
 
 @Component({
   selector: 'app-duel-how-to',
@@ -36,8 +36,8 @@ export class DuelHowToPage implements OnDestroy {
 
   readonly searching = signal(false);
   readonly errorMessage = signal('');
-  readonly score = signal(0);
-  readonly league = signal(getDuelLeague(0));
+  readonly score = signal(DUEL_START_SCORE);
+  readonly league = signal(getDuelLeague(DUEL_START_SCORE));
 
   ionViewWillEnter(): void {
     const score = clampDuelScore(this.authService.getUserProfileFromLocal()?.duelScore);

@@ -145,6 +145,25 @@ describe('HomePage season status', () => {
     expect(component.hasStartedCurrentSeason()).toBeFalse();
   });
 
+  it('shows duel league progress only after a score is saved, including a zero score', () => {
+    component.currentUser = user();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[aria-label$="league progress"]')).toBeNull();
+
+    userUpdates.next({ ...user(), duelScore: 3750 });
+    fixture.detectChanges();
+    const progress: HTMLElement = fixture.nativeElement.querySelector('[aria-label="Silver league progress"]');
+    expect(progress.closest('.dashedBorder')?.textContent).toContain('Silver League');
+    expect(progress.textContent).toContain('3750/5000');
+    expect(progress.getAttribute('aria-valuenow')).toBe('50');
+    expect((progress.querySelector('.filling') as HTMLElement).style.width).toBe('50%');
+
+    userUpdates.next({ ...user(), duelScore: 0 });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[aria-label="Bronze league progress"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('0/2500');
+  });
+
   it('uses the upcoming enrollment season and reflects profile updates from synchronization', async () => {
     authService.getUserProfileFromLocal.and.returnValue(user());
     firebaseService.getCurrentSeason.and.resolveTo(season('current'));

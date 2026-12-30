@@ -21,7 +21,7 @@
 </ion-toolbar>
 </ion-header> -->
 <app-header [menuButton]="true"></app-header>
-<ion-content class="fixed-bg" scroll-y="false">
+<ion-content class="fixed-bg">
   <div class="h-fill d-flex ion-flex-column ion-justify-content-between">
     <div class="row-profile-wrapper">
       <div class="ion-text-right" style="padding-top: 10px">
@@ -139,10 +139,28 @@
           </button>
         </div>
       </div>
-      <div class="row" style="margin: 0.5rem">
-        <button class="large blue" type="button" (click)="goToDuel()">
-          <div class="button-text fs1-3rem">Trivia Duel</div>
-        </button>
+      <div class="row" [class.dashedBorder]="currentUser.duelScore != null">
+        @if (currentUser.duelScore != null) {
+        <div class="row wrapper" style="margin: 5px 0px">
+          <div class="player-level text-dark"><b>{{ duelProgress.league }} League</b></div>
+        </div>
+        <div class="row wrapper">
+          <div class="progressBar">
+            <div class="bar" role="progressbar"
+              [attr.aria-label]="duelProgress.league + ' league progress'"
+              aria-valuemin="0" aria-valuemax="100"
+              [attr.aria-valuenow]="duelProgress.percent">
+              <div class="decoration">{{ duelScore }}/{{ duelProgress.maximum }}</div>
+              <div class="filling primary green" [ngStyle]="{ 'width.%': duelProgress.percent }"></div>
+            </div>
+          </div>
+        </div>
+        }
+        <div class="row" style="margin: 0.5rem">
+          <button class="large blue" type="button" (click)="goToDuel()">
+            <div class="button-text fs1-3rem">Trivia Duel</div>
+          </button>
+        </div>
       </div>
     }
     </div>

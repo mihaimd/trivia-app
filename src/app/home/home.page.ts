@@ -38,6 +38,7 @@ import { ProgressBarComponent } from '../shared/progress-bar/progress-bar.compon
 import { HeaderComponent } from '../shared/header/header.component';
 import { ModalComponent } from '../shared/modal/modal.component';
 import { firstValueFrom } from 'rxjs';
+import { clampDuelScore, getDuelLeagueProgress } from '../duel/duel.model';
 
 @Component({
   selector: 'app-home',
@@ -131,6 +132,14 @@ export class HomePage {
     return !!this.currentSeason && !!this.currentUser?.mySeasons?.some(
       (season) => season.id === this.currentSeason?.id
     );
+  }
+
+  get duelScore(): number {
+    return clampDuelScore(this.currentUser?.duelScore);
+  }
+
+  get duelProgress() {
+    return getDuelLeagueProgress(this.duelScore);
   }
 
   async askUserToLocationPermission() {

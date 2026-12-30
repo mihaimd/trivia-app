@@ -1,15 +1,31 @@
 import {
   answerQuestion,
   applyDamage,
+  clampDuelScore,
   closestOpponent,
   forfeit,
   getDuelLeague,
+  getDuelLeagueProgress,
   newDuel,
   seededShuffle,
   strike,
 } from './duel.model';
 
 describe('Trivia Duel rules', () => {
+  it('starts new players at 3750 without changing an existing zero score', () => {
+    expect(clampDuelScore(undefined)).toBe(3750);
+    expect(clampDuelScore(0)).toBe(0);
+    expect(clampDuelScore(3750 + 100)).toBe(3850);
+    expect(clampDuelScore(3750 - 50)).toBe(3700);
+  });
+
+  it('calculates progress within the current league', () => {
+    expect(getDuelLeagueProgress(3750)).toEqual({ league: 'Silver', maximum: 5000, percent: 50 });
+    expect(getDuelLeagueProgress(2500)).toEqual({ league: 'Bronze', maximum: 2500, percent: 100 });
+    expect(getDuelLeagueProgress(5001)).toEqual({ league: 'Gold', maximum: 7500, percent: 0.04 });
+    expect(getDuelLeagueProgress(10000)).toEqual({ league: 'Diamond', maximum: 10000, percent: 100 });
+  });
+
   it('moves power by 20% per answer, within 0 and 100', () => {
     let duel = answerQuestion(newDuel(), 0, false);
     expect(duel.fighters[0].power).toBe(0);
