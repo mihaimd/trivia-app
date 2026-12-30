@@ -58,6 +58,7 @@ export class DuelMatchPage implements OnDestroy {
   private questionNumber = signal(0);
 
   readonly portrait = 'assets/img/Golden Knight Castle Medallion.png';
+  readonly strikeDamage = strikeDamage;
   readonly match = signal<DuelMatch | null>(null);
   readonly phase = signal<'versus' | 'duel'>('versus');
   readonly duel = signal<DuelState>(newDuel());

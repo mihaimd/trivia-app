@@ -29,27 +29,33 @@
     <div class="arena">
       @for (player of [current.self, current.opponent]; track $index) {
       <section class="fighter" [class.right]="$index === 1">
-        <div
-          class="bar health"
-          role="progressbar"
-          [attr.aria-label]="player.name + ' health'"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          [attr.aria-valuenow]="fighters()[$index].hp"
-        >
-          <div class="fill" [style.width.%]="fighters()[$index].hp"></div>
-          <span>HP {{ fighters()[$index].hp }}%</span>
+        <div class="progressBar">
+          <div
+            class="bar"
+            role="progressbar"
+            [attr.aria-label]="player.name + ' health'"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="fighters()[$index].hp"
+          >
+            <div class="decoration">HP {{ fighters()[$index].hp }}%</div>
+            <div class="filling primary gradient"></div>
+            <div class="health-mask" [style.width.%]="100 - fighters()[$index].hp"></div>
+          </div>
         </div>
-        <div
-          class="bar power"
-          role="progressbar"
-          [attr.aria-label]="player.name + ' power'"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          [attr.aria-valuenow]="fighters()[$index].power"
-        >
-          <div class="fill" [style.width.%]="fighters()[$index].power"></div>
-          <span>Power {{ fighters()[$index].power }}%</span>
+        <div class="progressBar">
+          <div
+            class="bar"
+            role="progressbar"
+            [attr.aria-label]="player.name + ' power'"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="fighters()[$index].power"
+          >
+            <div class="decoration">Power {{ fighters()[$index].power }}%</div>
+            <div class="filling primary power-gradient" [class.critical]="strikeDamage(fighters()[$index].power) > 0"></div>
+            <div class="health-mask" [style.width.%]="100 - fighters()[$index].power"></div>
+          </div>
         </div>
         <div class="avatar">
           <img class="portrait" [class.mirrored]="$index === 1" [src]="portrait" alt="" />

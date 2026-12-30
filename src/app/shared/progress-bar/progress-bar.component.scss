@@ -49,10 +49,6 @@
     animation: shake 0.5s infinite;
 }
 
-.critical {
-  animation: pulse .6s infinite alternate;
-}
-
 .wrapper {
     display: flex;
     align-items: center;
@@ -69,9 +65,4 @@
     font-weight: bold;
     border-radius: 8px;
     margin-top: 5px;
-}
-
-@keyframes pulse {
-  from { filter: brightness(1); }
-  to   { filter: brightness(1.6); }
 }

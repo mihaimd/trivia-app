@@ -9,7 +9,8 @@
     height: calc(var(--h) * 100);
     overflow: hidden;
     color: #fff;
-    background: radial-gradient(circle at center, #3b2a78 0%, #120c2b 75%);
+    background: linear-gradient(#0006, #0006), url('/assets/img/bg-image.webp') center / cover no-repeat;
+    text-shadow: 1px 1px 3px #000;
 }
 
 // Keep the screen landscape when the device or browser is held in portrait.
@@ -100,14 +101,18 @@
     &.right {
         grid-area: right;
 
-        // The right-hand bars drain towards the outer edge.
-        .fill {
-            margin-left: auto;
+        .filling {
+            transform: scaleX(-1);
+        }
+
+        .health-mask {
+            right: auto;
+            left: 4px;
         }
     }
 
     .portrait {
-        height: calc(var(--h) * 40);
+        height: calc(var(--h) * 32);
         max-width: calc(var(--w) * 24);
         margin-top: calc(var(--h) * 1);
     }
@@ -127,8 +132,7 @@
 .strike {
     width: calc(var(--h) * 18);
     height: calc(var(--h) * 18);
-    margin-top: calc(var(--h) * -5);
-    z-index: 1;
+    margin-top: calc(var(--h) * 1);
     border-radius: 50%;
     border: 3px solid #f3e2ae;
     background: radial-gradient(circle at 35% 30%, #ff8a65, #c62828 70%);
@@ -216,38 +220,17 @@
     padding: 6px 12px;
 }
 
-.bar {
-    position: relative;
+.progressBar {
     width: 100%;
-    height: calc(var(--h) * 7);
-    margin-bottom: calc(var(--h) * 2);
-    background: #222;
-    border: 2px solid #f3e2ae;
-    border-radius: 6px;
-    overflow: hidden;
+    margin-bottom: calc(var(--h) * 1);
 
-    .fill {
-        height: 100%;
-        transition: width 0.3s;
+    .bar {
+        width: 100%;
     }
 
-    span {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+    .decoration {
         font-size: calc(var(--h) * 4);
         font-weight: bold;
-        text-shadow: 1px 1px 2px #000;
-    }
-
-    &.health .fill {
-        background: linear-gradient(to bottom, #7ed957, #2e8b22);
-    }
-
-    &.power .fill {
-        background: linear-gradient(to bottom, #5ad1ff, #1565c0);
     }
 }
 

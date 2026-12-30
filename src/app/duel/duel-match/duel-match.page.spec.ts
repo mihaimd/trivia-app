@@ -79,6 +79,8 @@ describe('DuelMatchPage', () => {
     tick(1);
     fixture.detectChanges();
     expect(bars()).toEqual(['100', '0', '100', '0']);
+    const masks = Array.from(element.querySelectorAll<HTMLElement>('.health-mask'));
+    expect(masks.map((mask) => mask.style.width)).toEqual(['0%', '100%', '0%', '100%']);
     expect(element.textContent).toContain('Alice');
     expect(element.textContent).toContain('Bob');
   }));
@@ -98,7 +100,38 @@ describe('DuelMatchPage', () => {
 
     press('.strike');
     expect(bars()).toEqual(['100', '0', '90', '0']);
+    const masks = Array.from(element.querySelectorAll<HTMLElement>('.health-mask'));
+    expect(masks.map((mask) => mask.style.width)).toEqual(['0%', '100%', '10%', '100%']);
     expect(state.fighters[0].hp).toBe(90);
+    flush();
+  }));
+
+  it('pulses each power bar at 40% and stops when a wrong answer resets power', fakeAsync(() => {
+    const { fixture, element, bars, press } = open();
+    tick(VERSUS_DURATION_MS);
+    fixture.detectChanges();
+    const powerBars = () => Array.from(element.querySelectorAll('.power-gradient'));
+
+    press('.option');
+    expect(powerBars()[0].classList.contains('critical')).toBeFalse();
+    tick(ANSWER_FEEDBACK_MS);
+    fixture.detectChanges();
+    press('.option');
+    expect(powerBars()[0].classList.contains('critical')).toBeTrue();
+    expect(getComputedStyle(powerBars()[0]).animationName).toBe('pulse');
+    expect(powerBars()[1].classList.contains('critical')).toBeFalse();
+
+    state.fighters[0].power = 40;
+    shared.next({ players, state: { ...state } });
+    fixture.detectChanges();
+    expect(powerBars()[1].classList.contains('critical')).toBeTrue();
+
+    tick(ANSWER_FEEDBACK_MS);
+    fixture.detectChanges();
+    press('.option:nth-child(2)');
+    expect(bars()).toEqual(['100', '0', '100', '40']);
+    expect(powerBars()[0].classList.contains('critical')).toBeFalse();
+    expect(powerBars()[1].classList.contains('critical')).toBeTrue();
     flush();
   }));
 

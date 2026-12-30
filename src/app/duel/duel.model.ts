@@ -79,8 +79,7 @@ export function answerQuestion(
 ): DuelState {
   if (state.winner !== null) return state;
 
-  const step = correct ? DUEL_POWER_STEP : -DUEL_POWER_STEP;
-  const power = Math.min(DUEL_MAX_POWER, Math.max(0, state.fighters[player].power + step));
+  const power = correct ? Math.min(DUEL_MAX_POWER, state.fighters[player].power + DUEL_POWER_STEP) : 0;
   if (power === state.fighters[player].power) return state;
 
   const fighters: [Fighter, Fighter] = [

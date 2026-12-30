@@ -26,12 +26,15 @@ describe('Trivia Duel rules', () => {
     expect(getDuelLeagueProgress(10000)).toEqual({ league: 'Diamond', maximum: 10000, percent: 100 });
   });
 
-  it('moves power by 20% per answer, within 0 and 100', () => {
+  it('adds 20% for correct answers and resets power for wrong answers', () => {
     let duel = answerQuestion(newDuel(), 0, false);
     expect(duel.fighters[0].power).toBe(0);
     for (let i = 0; i < 6; i++) duel = answerQuestion(duel, 0, true);
     expect(duel.fighters[0].power).toBe(100);
-    expect(answerQuestion(duel, 0, false).fighters[0].power).toBe(80);
+    duel = answerQuestion(duel, 0, false);
+    expect(duel.fighters[0].power).toBe(0);
+    duel = answerQuestion(answerQuestion(duel, 1, true), 1, true);
+    expect(answerQuestion(duel, 1, false).fighters.map((fighter) => fighter.power)).toEqual([0, 0]);
   });
 
   it('turns power into damage and spends it', () => {
