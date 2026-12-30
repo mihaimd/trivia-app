@@ -6,7 +6,7 @@ import { Subscription } from 'rxjs';
 import { OptionInterface, QuestionInterface } from '../../interfaces/chapter-interface';
 import { DataService } from '../../services/data.service';
 import { DuelMatchmakingService } from '../duel-matchmaking.service';
-import { DuelStateService } from '../duel-state.service';
+import { DuelStateService, DuelStrike } from '../duel-state.service';
 import {
   DUEL_LOSS_POINTS,
   DUEL_WIN_POINTS,
@@ -25,6 +25,7 @@ import {
 
 export const VERSUS_DURATION_MS = 3000;
 export const ANSWER_FEEDBACK_MS = 1000;
+export const STRIKE_EFFECT_MS = 1000;
 // Placeholder until the duel has its own question file.
 const DUEL_QUESTIONS_CAMPAIGN = 1;
 
@@ -51,11 +52,13 @@ export class DuelMatchPage implements OnDestroy {
   private router = inject(Router);
   private versusTimer: ReturnType<typeof setTimeout> | undefined;
   private feedbackTimer: ReturnType<typeof setTimeout> | undefined;
+  private strikeTimer: ReturnType<typeof setTimeout> | undefined;
   private subscription: Subscription | undefined;
   private selfIndex: FighterIndex = 0;
   private settled = false;
   private questions: QuestionInterface[] = [];
   private questionNumber = signal(0);
+  private lastStrikeSequence = 0;
 
   readonly portrait = 'assets/img/Golden Knight Castle Medallion.png';
   readonly strikeDamage = strikeDamage;
@@ -72,6 +75,7 @@ export class DuelMatchPage implements OnDestroy {
   readonly chosen = signal<Option | null>(null);
   readonly result = signal<DuelResult | null>(null);
   readonly errorMessage = signal('');
+  readonly lightning = signal<{ sequence: number; fromOpponent: boolean } | null>(null);
 
   ionViewWillEnter(): void {
     const match = this.matchmaking.match();
@@ -92,6 +96,8 @@ export class DuelMatchPage implements OnDestroy {
     this.chosen.set(null);
     this.result.set(null);
     this.errorMessage.set('');
+    this.lastStrikeSequence = 0;
+    this.lightning.set(null);
     // Browsers that cannot lock orientation rely on the CSS rotation instead.
     ScreenOrientation.lock({ orientation: 'landscape' }).catch(() => undefined);
     this.versusTimer = setTimeout(() => this.phase.set('duel'), VERSUS_DURATION_MS);
@@ -122,9 +128,20 @@ export class DuelMatchPage implements OnDestroy {
     return this.ready() && this.duel().winner === null && strikeDamage(this.fighters()[0].power) > 0;
   }
 
+  strikeLabel(power: number): string {
+    switch (strikeDamage(power)) {
+      case 10: return 'Low Strike';
+      case 25: return 'High Strike';
+      case 50: return 'Special Strike';
+      case 80: return 'Critical Strike';
+      default: return 'Strike';
+    }
+  }
+
   async strikeOpponent(): Promise<void> {
     if (!this.canStrike()) return;
-    await this.move((state) => strike(state, this.selfIndex));
+    const attacker = this.selfIndex;
+    await this.move((state) => strike(state, attacker), attacker);
   }
 
   async confirmLeave(): Promise<void> {
@@ -165,10 +182,13 @@ export class DuelMatchPage implements OnDestroy {
 
   private watch(match: DuelMatch): void {
     this.subscription = this.duelStates.watch(match.id).subscribe({
-      next: ({ players, state }) => {
+      next: ({ players, state, lastStrike }) => {
         this.selfIndex = players[1].uid === match.self.uid ? 1 : 0;
         this.duel.set(state);
         this.ready.set(true);
+        if (lastStrike && lastStrike.sequence > this.lastStrikeSequence) {
+          this.showStrike(lastStrike);
+        }
         if (state.winner !== null) void this.finish(state.winner === this.selfIndex);
       },
       error: (error) => {
@@ -189,11 +209,21 @@ export class DuelMatchPage implements OnDestroy {
     this.question.set(this.questions[this.questionNumber() % this.questions.length] ?? null);
   }
 
-  private async move(change: (state: DuelState) => DuelState): Promise<void> {
+  private showStrike(strikeEvent: DuelStrike): void {
+    this.lastStrikeSequence = strikeEvent.sequence;
+    clearTimeout(this.strikeTimer);
+    this.lightning.set({
+      sequence: strikeEvent.sequence,
+      fromOpponent: strikeEvent.attacker !== this.selfIndex,
+    });
+    this.strikeTimer = setTimeout(() => this.lightning.set(null), STRIKE_EFFECT_MS);
+  }
+
+  private async move(change: (state: DuelState) => DuelState, strikeAttacker?: FighterIndex): Promise<void> {
     const match = this.match();
     if (!match) return;
     try {
-      await this.duelStates.update(match.id, change);
+      await this.duelStates.update(match.id, change, strikeAttacker);
       this.errorMessage.set('');
     } catch (error) {
       console.error('Unable to update the duel:', error);
@@ -253,6 +283,8 @@ export class DuelMatchPage implements OnDestroy {
   private stop(): void {
     clearTimeout(this.versusTimer);
     clearTimeout(this.feedbackTimer);
+    clearTimeout(this.strikeTimer);
+    this.lightning.set(null);
     this.subscription?.unsubscribe();
     this.subscription = undefined;
   }

@@ -1,6 +1,7 @@
 <ion-content scroll-y="false">
   @if (match(); as current) {
   <div class="stage">
+    @if (result() && !lightning()) {
     @if (result(); as outcome) {
     <div class="result" role="status">
       <div class="outcome">{{ outcome.won ? 'You win!' : 'You lose' }}</div>
@@ -13,6 +14,7 @@
       }
       <button class="leave" type="button" (click)="leave()">Back to Trivia Duel</button>
     </div>
+    }
     } @else if (phase() === 'versus') {
     <div class="versus">
       <figure class="player">
@@ -27,6 +29,7 @@
     </div>
     } @else {
     <div class="arena">
+      @let strikeEffect = lightning();
       @for (player of [current.self, current.opponent]; track $index) {
       <section class="fighter" [class.right]="$index === 1">
         <div class="progressBar">
@@ -58,15 +61,21 @@
           </div>
         </div>
         <div class="avatar">
-          <img class="portrait" [class.mirrored]="$index === 1" [src]="portrait" alt="" />
+          <img
+            class="portrait"
+            [class.mirrored]="$index === 1"
+            [class.taking-damage]="strikeEffect && (strikeEffect.fromOpponent ? $index === 0 : $index === 1)"
+            [src]="portrait"
+            alt=""
+          />
           <button
             class="strike"
             type="button"
-            [attr.aria-label]="player.name + ' strike'"
+            [attr.aria-label]="player.name + ' ' + strikeLabel(fighters()[$index].power)"
             [disabled]="$index === 1 || !canStrike()"
             (click)="strikeOpponent()"
           >
-            Strike
+            <span>{{ strikeLabel(fighters()[$index].power) }}</span>
           </button>
         </div>
         <div class="name">{{ player.name }}</div>
@@ -103,6 +112,17 @@
         <button class="leave" type="button" (click)="confirmLeave()">Leave duel</button>
       </div>
     </div>
+    }
+    @if (lightning(); as currentEffect) {
+    @for (effect of [currentEffect]; track effect.sequence) {
+    <img
+      class="lightning"
+      [class.from-opponent]="effect.fromOpponent"
+      [src]="'assets/img/lightning_shoot_left_to_right_once.webp?strike=' + effect.sequence"
+      alt=""
+      aria-hidden="true"
+    />
+    }
     }
   </div>
   }

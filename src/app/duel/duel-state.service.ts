@@ -3,11 +3,17 @@ import { Firestore, doc, onSnapshot, runTransaction } from '@angular/fire/firest
 import { Observable } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { AppConstants } from '../shared/constants/app-constants';
-import { DuelPlayer, DuelState, clampDuelScore } from './duel.model';
+import { DuelPlayer, DuelState, FighterIndex, clampDuelScore } from './duel.model';
+
+export interface DuelStrike {
+  sequence: number;
+  attacker: FighterIndex;
+}
 
 export interface SharedDuel {
   players: DuelPlayer[];
   state: DuelState;
+  lastStrike?: DuelStrike;
 }
 
 export interface ScoreChange {
@@ -35,13 +41,22 @@ export class DuelStateService {
   }
 
   /** Applies a move in a transaction, so simultaneous moves are not lost. */
-  update(matchId: string, move: (state: DuelState) => DuelState): Promise<DuelState> {
+  update(matchId: string, move: (state: DuelState) => DuelState, strikeAttacker?: FighterIndex): Promise<DuelState> {
     const ref = this.matchRef(matchId);
     return runTransaction(this.firestore, async (transaction) => {
       const data = (await transaction.get(ref)).data() as SharedDuel | undefined;
       if (!data?.state) throw new Error('Duel not found');
       const state = move(data.state);
-      if (state !== data.state) transaction.update(ref, { state });
+      if (state !== data.state) {
+        if (strikeAttacker !== undefined) {
+          transaction.update(ref, {
+            state,
+            lastStrike: { sequence: (data.lastStrike?.sequence ?? 0) + 1, attacker: strikeAttacker },
+          });
+        } else {
+          transaction.update(ref, { state });
+        }
+      }
       return state;
     });
   }

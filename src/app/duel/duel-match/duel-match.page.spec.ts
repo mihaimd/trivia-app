@@ -5,9 +5,9 @@ import { AlertController } from '@ionic/angular';
 import { Subject } from 'rxjs';
 import { DataService } from '../../services/data.service';
 import { DuelMatchmakingService } from '../duel-matchmaking.service';
-import { DuelStateService, SharedDuel } from '../duel-state.service';
+import { DuelStateService, DuelStrike, SharedDuel } from '../duel-state.service';
 import { DuelMatch, DuelState, newDuel } from '../duel.model';
-import { ANSWER_FEEDBACK_MS, DuelMatchPage, VERSUS_DURATION_MS } from './duel-match.page';
+import { ANSWER_FEEDBACK_MS, DuelMatchPage, STRIKE_EFFECT_MS, VERSUS_DURATION_MS } from './duel-match.page';
 
 describe('DuelMatchPage', () => {
   const match: DuelMatch = {
@@ -24,17 +24,23 @@ describe('DuelMatchPage', () => {
 
   let shared: Subject<SharedDuel>;
   let state: DuelState;
+  let lastStrike: DuelStrike | undefined;
   let duelStates: jasmine.SpyObj<DuelStateService>;
   let alerts: jasmine.SpyObj<AlertController>;
 
   function open() {
     shared = new Subject<SharedDuel>();
     state = newDuel();
+    lastStrike = undefined;
     duelStates = jasmine.createSpyObj<DuelStateService>('DuelStateService', ['watch', 'update', 'addScore']);
     duelStates.watch.and.returnValue(shared);
-    duelStates.update.and.callFake(async (_, move) => {
-      state = move(state);
-      shared.next({ players, state });
+    duelStates.update.and.callFake(async (_, move, attacker) => {
+      const next = move(state);
+      if (next !== state && attacker !== undefined) {
+        lastStrike = { sequence: (lastStrike?.sequence ?? 0) + 1, attacker };
+      }
+      state = next;
+      shared.next({ players, state, lastStrike });
       return state;
     });
     duelStates.addScore.and.resolveTo({ before: 2450, after: 2550 });
@@ -133,6 +139,96 @@ describe('DuelMatchPage', () => {
     expect(powerBars()[0].classList.contains('critical')).toBeFalse();
     expect(powerBars()[1].classList.contains('critical')).toBeTrue();
     flush();
+  }));
+
+  it('labels each fighter strike according to their power', fakeAsync(() => {
+    const { fixture, element } = open();
+    tick(VERSUS_DURATION_MS);
+    const cases = [
+      { power: 0, label: 'Strike' },
+      { power: 20, label: 'Strike' },
+      { power: 40, label: 'Low Strike' },
+      { power: 60, label: 'High Strike' },
+      { power: 80, label: 'Special Strike' },
+      { power: 100, label: 'Critical Strike' },
+    ];
+    for (const { power, label } of cases) {
+      state = { ...state, fighters: [{ ...state.fighters[0], power }, { ...state.fighters[1], power }] };
+      shared.next({ players, state });
+      fixture.detectChanges();
+      const buttons = Array.from(element.querySelectorAll<HTMLButtonElement>('.strike'));
+      expect(buttons.map((button) => button.textContent?.trim())).toEqual([label, label]);
+      expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
+        `Alice ${label}`, `Bob ${label}`,
+      ]);
+      expect(buttons[0].disabled).toBe(power < 40);
+      expect(buttons[1].disabled).toBeTrue();
+    }
+  }));
+
+  it('shows each successful strike for one second in the attacker direction', fakeAsync(() => {
+    const { fixture, element, press } = open();
+    tick(VERSUS_DURATION_MS);
+    state = { ...state, fighters: [{ ...state.fighters[0] }, { ...state.fighters[1], power: 40 }] };
+    shared.next({ players, state });
+    fixture.detectChanges();
+
+    press('.strike');
+    let lightning = element.querySelector<HTMLImageElement>('.lightning');
+    expect(lightning).not.toBeNull();
+    expect(lightning?.getAttribute('src')).toBe('assets/img/lightning_shoot_left_to_right_once.webp?strike=1');
+    expect(lightning?.classList.contains('from-opponent')).toBeFalse();
+    expect(state.fighters[1].power).toBe(0);
+    const portraits = () => Array.from(element.querySelectorAll<HTMLImageElement>('.fighter .portrait'));
+    expect(portraits().map((portrait) => portrait.classList.contains('taking-damage'))).toEqual([false, true]);
+    expect(getComputedStyle(portraits()[1]).filter).toContain('rgb(255, 0, 0)');
+
+    tick(STRIKE_EFFECT_MS - 1);
+    fixture.detectChanges();
+    expect(element.querySelector('.lightning')).not.toBeNull();
+    tick(1);
+    fixture.detectChanges();
+    expect(element.querySelector('.lightning')).toBeNull();
+    expect(portraits().map((portrait) => portrait.classList.contains('taking-damage'))).toEqual([false, false]);
+
+    shared.next({ players, state, lastStrike });
+    fixture.detectChanges();
+    expect(element.querySelector('.lightning')).toBeNull();
+
+    lastStrike = { sequence: 2, attacker: 0 };
+    shared.next({ players, state, lastStrike });
+    fixture.detectChanges();
+    lightning = element.querySelector<HTMLImageElement>('.lightning');
+    expect(lightning?.classList.contains('from-opponent')).toBeTrue();
+    expect(lightning?.getAttribute('src')).toContain('strike=2');
+    expect(portraits().map((portrait) => portrait.classList.contains('taking-damage'))).toEqual([true, false]);
+
+    tick(STRIKE_EFFECT_MS / 2);
+    lastStrike = { sequence: 3, attacker: 1 };
+    shared.next({ players, state, lastStrike });
+    fixture.detectChanges();
+    expect(element.querySelector('.lightning')?.classList.contains('from-opponent')).toBeFalse();
+    expect(element.querySelector('.lightning')?.getAttribute('src')).toContain('strike=3');
+    expect(portraits().map((portrait) => portrait.classList.contains('taking-damage'))).toEqual([false, true]);
+    tick(STRIKE_EFFECT_MS / 2);
+    fixture.detectChanges();
+    expect(element.querySelector('.lightning')).not.toBeNull();
+    tick(STRIKE_EFFECT_MS / 2);
+    fixture.detectChanges();
+    expect(element.querySelector('.lightning')).toBeNull();
+  }));
+
+  it('keeps the arena visible for a final strike before showing the result', fakeAsync(() => {
+    const { fixture, element } = open();
+    tick(VERSUS_DURATION_MS);
+    shared.next({ players, state: { ...state, winner: 1 }, lastStrike: { sequence: 1, attacker: 1 } });
+    tick();
+    fixture.detectChanges();
+    expect(element.querySelector('.arena')).not.toBeNull();
+    expect(element.querySelector('.lightning')).not.toBeNull();
+    tick(STRIKE_EFFECT_MS);
+    fixture.detectChanges();
+    expect(element.querySelector('.result')?.textContent).toContain('You win!');
   }));
 
   it('awards the win once and announces the new league', fakeAsync(() => {
