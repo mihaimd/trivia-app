@@ -9,15 +9,19 @@ import { DuelMatchmakingService } from '../duel-matchmaking.service';
 import { DuelStateService, DuelStrike } from '../duel-state.service';
 import {
   DUEL_LOSS_POINTS,
+  DUEL_POWER_STEP,
   DUEL_WIN_POINTS,
   DuelLeague,
   DuelMatch,
   DuelState,
   FighterIndex,
   answerQuestion,
+  endParry,
   forfeit,
   getDuelLeague,
   newDuel,
+  parriedDamage,
+  parry,
   seededShuffle,
   strike,
   strikeDamage,
@@ -26,6 +30,8 @@ import {
 export const VERSUS_DURATION_MS = 3000;
 export const ANSWER_FEEDBACK_MS = 1000;
 export const STRIKE_EFFECT_MS = 1000;
+export const PARRY_DURATION_MS = 5000;
+const PARRY_RETRY_MS = 1000;
 // Placeholder until the duel has its own question file.
 const DUEL_QUESTIONS_CAMPAIGN = 1;
 
@@ -53,6 +59,8 @@ export class DuelMatchPage implements OnDestroy {
   private versusTimer: ReturnType<typeof setTimeout> | undefined;
   private feedbackTimer: ReturnType<typeof setTimeout> | undefined;
   private strikeTimer: ReturnType<typeof setTimeout> | undefined;
+  private parryTimer: ReturnType<typeof setTimeout> | undefined;
+  private parryPending = false;
   private subscription: Subscription | undefined;
   private selfIndex: FighterIndex = 0;
   private settled = false;
@@ -75,7 +83,12 @@ export class DuelMatchPage implements OnDestroy {
   readonly chosen = signal<Option | null>(null);
   readonly result = signal<DuelResult | null>(null);
   readonly errorMessage = signal('');
-  readonly lightning = signal<{ sequence: number; fromOpponent: boolean } | null>(null);
+  readonly lightning = signal<{
+    sequence: number;
+    fromOpponent: boolean;
+    shielded: boolean;
+    hurt: boolean;
+  } | null>(null);
 
   ionViewWillEnter(): void {
     const match = this.matchmaking.match();
@@ -142,6 +155,20 @@ export class DuelMatchPage implements OnDestroy {
     if (!this.canStrike()) return;
     const attacker = this.selfIndex;
     await this.move((state) => strike(state, attacker), attacker);
+  }
+
+  canParry(): boolean {
+    const self = this.fighters()[0];
+    return this.ready() && this.duel().winner === null && !self.parry && self.power >= DUEL_POWER_STEP;
+  }
+
+  async parryStrikes(): Promise<void> {
+    if (this.parryPending || !this.canParry()) return;
+    this.parryPending = true;
+    clearTimeout(this.parryTimer);
+    const self = this.selfIndex;
+    if (await this.move((state) => parry(state, self))) this.endParryAfter(PARRY_DURATION_MS);
+    this.parryPending = false;
   }
 
   async confirmLeave(): Promise<void> {
@@ -215,19 +242,32 @@ export class DuelMatchPage implements OnDestroy {
     this.lightning.set({
       sequence: strikeEvent.sequence,
       fromOpponent: strikeEvent.attacker !== this.selfIndex,
+      shielded: strikeEvent.parry > 0,
+      hurt: parriedDamage(strikeEvent.power, strikeEvent.parry) > 0,
     });
     this.strikeTimer = setTimeout(() => this.lightning.set(null), STRIKE_EFFECT_MS);
   }
 
-  private async move(change: (state: DuelState) => DuelState, strikeAttacker?: FighterIndex): Promise<void> {
+  /** Each player ends their own parry, so differences between device clocks do not matter. */
+  private endParryAfter(delay: number): void {
+    const self = this.selfIndex;
+    this.parryTimer = setTimeout(async () => {
+      const ended = await this.move((state) => endParry(state, self));
+      if (!ended && this.subscription) this.endParryAfter(PARRY_RETRY_MS);
+    }, delay);
+  }
+
+  private async move(change: (state: DuelState) => DuelState, strikeAttacker?: FighterIndex): Promise<boolean> {
     const match = this.match();
-    if (!match) return;
+    if (!match) return false;
     try {
       await this.duelStates.update(match.id, change, strikeAttacker);
       this.errorMessage.set('');
+      return true;
     } catch (error) {
       console.error('Unable to update the duel:', error);
       this.errorMessage.set('Could not reach the duel. Check your connection.');
+      return false;
     }
   }
 
@@ -284,6 +324,7 @@ export class DuelMatchPage implements OnDestroy {
     clearTimeout(this.versusTimer);
     clearTimeout(this.feedbackTimer);
     clearTimeout(this.strikeTimer);
+    clearTimeout(this.parryTimer);
     this.lightning.set(null);
     this.subscription?.unsubscribe();
     this.subscription = undefined;

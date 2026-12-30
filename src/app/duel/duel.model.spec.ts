@@ -3,10 +3,13 @@ import {
   applyDamage,
   clampDuelScore,
   closestOpponent,
+  endParry,
   forfeit,
   getDuelLeague,
   getDuelLeagueProgress,
   newDuel,
+  parriedDamage,
+  parry,
   seededShuffle,
   strike,
 } from './duel.model';
@@ -48,6 +51,28 @@ describe('Trivia Duel rules', () => {
     expect([20, 40, 60, 80, 100].map(hpAfterStrike)).toEqual([
       [100, 20], [90, 0], [75, 0], [50, 0], [20, 0],
     ]);
+  });
+
+  it('lets more of a strike through the further it is above the parry', () => {
+    const landed = (parryPower: number) => [40, 60, 80, 100].map((power) => parriedDamage(power, parryPower));
+
+    expect(landed(20)).toEqual([5, 15, 40, 72]);
+    expect(landed(40)).toEqual([0, 13, 30, 64]);
+    expect(landed(60)).toEqual([0, 0, 25, 48]);
+    expect(landed(80)).toEqual([0, 0, 0, 40]);
+    expect(landed(100)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('parries with at least 20% power and keeps defending until the parry ends', () => {
+    const duel = newDuel();
+    expect(parry(duel, 1)).toBe(duel);
+    duel.fighters[0].power = 100;
+    duel.fighters[1].power = 20;
+
+    const parried = parry(duel, 1);
+    const struck = strike(parried, 0);
+    expect(struck.fighters[1]).toEqual(jasmine.objectContaining({ hp: 28, power: 0, parry: 20 }));
+    expect(endParry(struck, 1).fighters[1].parry).toBe(0);
   });
 
   it('gives a forfeited duel to the other player, unless it is already decided', () => {

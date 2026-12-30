@@ -25,6 +25,8 @@ export interface Fighter {
   hp: number;
   power: number;
   roundsWon: number;
+  /** Power level of the active parry, 0 when not parrying. */
+  parry: number;
 }
 
 export type FighterIndex = 0 | 1;
@@ -65,7 +67,7 @@ export function closestOpponent<T extends DuelPlayer>(
 }
 
 function newFighter(roundsWon = 0): Fighter {
-  return { hp: DUEL_MAX_HP, power: 0, roundsWon };
+  return { hp: DUEL_MAX_HP, power: 0, roundsWon, parry: 0 };
 }
 
 export function newDuel(): DuelState {
@@ -98,17 +100,56 @@ export function strikeDamage(power: number): number {
   return 0;
 }
 
+/**
+ * A parry blocks strikes of its own power or weaker. The further a strike is
+ * above the parry, the more of its damage gets through.
+ */
+export function parriedDamage(strikePower: number, parryPower: number): number {
+  const damage = strikeDamage(strikePower);
+  if (parryPower <= 0) return damage;
+
+  const gap = strikePower - parryPower;
+  const effectiveness = gap >= 80 ? 0.9 : gap >= 60 ? 0.8 : gap >= 40 ? 0.6 : gap > 0 ? 0.5 : 0;
+  return Math.round(damage * effectiveness);
+}
+
 /** A strike uses up all of the attacker's power. */
 export function strike(state: DuelState, attacker: FighterIndex): DuelState {
-  const damage = strikeDamage(state.fighters[attacker].power);
-  if (state.winner !== null || damage === 0) return state;
+  const power = state.fighters[attacker].power;
+  if (state.winner !== null || strikeDamage(power) === 0) return state;
 
+  const target: FighterIndex = attacker === 0 ? 1 : 0;
   const fighters: [Fighter, Fighter] = [
     { ...state.fighters[0] },
     { ...state.fighters[1] },
   ];
   fighters[attacker].power = 0;
-  return applyDamage({ ...state, fighters }, attacker === 0 ? 1 : 0, damage);
+  return applyDamage({ ...state, fighters }, target, parriedDamage(power, fighters[target].parry));
+}
+
+/** A parry uses up all of the player's power. */
+export function parry(state: DuelState, player: FighterIndex): DuelState {
+  const { power, parry: active } = state.fighters[player];
+  if (state.winner !== null || active > 0 || power < DUEL_POWER_STEP) return state;
+
+  const fighters: [Fighter, Fighter] = [
+    { ...state.fighters[0] },
+    { ...state.fighters[1] },
+  ];
+  fighters[player].power = 0;
+  fighters[player].parry = power;
+  return { ...state, fighters };
+}
+
+export function endParry(state: DuelState, player: FighterIndex): DuelState {
+  if (state.fighters[player].parry === 0) return state;
+
+  const fighters: [Fighter, Fighter] = [
+    { ...state.fighters[0] },
+    { ...state.fighters[1] },
+  ];
+  fighters[player].parry = 0;
+  return { ...state, fighters };
 }
 
 export function forfeit(state: DuelState, leaver: FighterIndex): DuelState {

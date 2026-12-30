@@ -61,22 +61,38 @@
           </div>
         </div>
         <div class="avatar">
+          @let targeted = strikeEffect && (strikeEffect.fromOpponent ? $index === 0 : $index === 1);
           <img
             class="portrait"
             [class.mirrored]="$index === 1"
-            [class.taking-damage]="strikeEffect && (strikeEffect.fromOpponent ? $index === 0 : $index === 1)"
+            [class.taking-damage]="targeted && strikeEffect?.hurt"
             [src]="portrait"
             alt=""
           />
-          <button
-            class="strike"
-            type="button"
-            [attr.aria-label]="player.name + ' ' + strikeLabel(fighters()[$index].power)"
-            [disabled]="$index === 1 || !canStrike()"
-            (click)="strikeOpponent()"
-          >
-            <span>{{ strikeLabel(fighters()[$index].power) }}</span>
-          </button>
+          @if (targeted && strikeEffect?.shielded) {
+          <img class="shield" src="assets/img/hero_defending_shield.webp" [alt]="player.name + ' parried'" />
+          }
+          <div class="actions">
+            <button
+              class="action strike"
+              type="button"
+              [attr.aria-label]="player.name + ' ' + strikeLabel(fighters()[$index].power)"
+              [disabled]="$index === 1 || !canStrike()"
+              (click)="strikeOpponent()"
+            >
+              <span>{{ strikeLabel(fighters()[$index].power) }}</span>
+            </button>
+            <button
+              class="action parry"
+              type="button"
+              [class.active]="$index === 0 && fighters()[0].parry > 0"
+              [attr.aria-label]="player.name + ' Parry'"
+              [disabled]="$index === 1 || !canParry()"
+              (click)="parryStrikes()"
+            >
+              <span>Parry</span>
+            </button>
+          </div>
         </div>
         <div class="name">{{ player.name }}</div>
         <div class="wins" [attr.aria-label]="fighters()[$index].roundsWon + ' rounds won'">

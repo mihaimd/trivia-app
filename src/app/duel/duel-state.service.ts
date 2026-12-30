@@ -8,6 +8,9 @@ import { DuelPlayer, DuelState, FighterIndex, clampDuelScore } from './duel.mode
 export interface DuelStrike {
   sequence: number;
   attacker: FighterIndex;
+  /** Power of the strike, and of the parry it ran into (0 if none). */
+  power: number;
+  parry: number;
 }
 
 export interface SharedDuel {
@@ -49,10 +52,14 @@ export class DuelStateService {
       const state = move(data.state);
       if (state !== data.state) {
         if (strikeAttacker !== undefined) {
-          transaction.update(ref, {
-            state,
-            lastStrike: { sequence: (data.lastStrike?.sequence ?? 0) + 1, attacker: strikeAttacker },
-          });
+          const { fighters } = data.state;
+          const lastStrike: DuelStrike = {
+            sequence: (data.lastStrike?.sequence ?? 0) + 1,
+            attacker: strikeAttacker,
+            power: fighters[strikeAttacker].power,
+            parry: fighters[strikeAttacker === 0 ? 1 : 0].parry,
+          };
+          transaction.update(ref, { state, lastStrike });
         } else {
           transaction.update(ref, { state });
         }

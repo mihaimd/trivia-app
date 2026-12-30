@@ -7,7 +7,13 @@ import { DataService } from '../../services/data.service';
 import { DuelMatchmakingService } from '../duel-matchmaking.service';
 import { DuelStateService, DuelStrike, SharedDuel } from '../duel-state.service';
 import { DuelMatch, DuelState, newDuel } from '../duel.model';
-import { ANSWER_FEEDBACK_MS, DuelMatchPage, STRIKE_EFFECT_MS, VERSUS_DURATION_MS } from './duel-match.page';
+import {
+  ANSWER_FEEDBACK_MS,
+  DuelMatchPage,
+  PARRY_DURATION_MS,
+  STRIKE_EFFECT_MS,
+  VERSUS_DURATION_MS,
+} from './duel-match.page';
 
 describe('DuelMatchPage', () => {
   const match: DuelMatch = {
@@ -37,7 +43,12 @@ describe('DuelMatchPage', () => {
     duelStates.update.and.callFake(async (_, move, attacker) => {
       const next = move(state);
       if (next !== state && attacker !== undefined) {
-        lastStrike = { sequence: (lastStrike?.sequence ?? 0) + 1, attacker };
+        lastStrike = {
+          sequence: (lastStrike?.sequence ?? 0) + 1,
+          attacker,
+          power: state.fighters[attacker].power,
+          parry: state.fighters[attacker === 0 ? 1 : 0].parry,
+        };
       }
       state = next;
       shared.next({ players, state, lastStrike });
@@ -195,7 +206,7 @@ describe('DuelMatchPage', () => {
     fixture.detectChanges();
     expect(element.querySelector('.lightning')).toBeNull();
 
-    lastStrike = { sequence: 2, attacker: 0 };
+    lastStrike = { sequence: 2, attacker: 0, power: 40, parry: 0 };
     shared.next({ players, state, lastStrike });
     fixture.detectChanges();
     lightning = element.querySelector<HTMLImageElement>('.lightning');
@@ -204,7 +215,7 @@ describe('DuelMatchPage', () => {
     expect(portraits().map((portrait) => portrait.classList.contains('taking-damage'))).toEqual([true, false]);
 
     tick(STRIKE_EFFECT_MS / 2);
-    lastStrike = { sequence: 3, attacker: 1 };
+    lastStrike = { sequence: 3, attacker: 1, power: 40, parry: 0 };
     shared.next({ players, state, lastStrike });
     fixture.detectChanges();
     expect(element.querySelector('.lightning')?.classList.contains('from-opponent')).toBeFalse();
@@ -218,10 +229,54 @@ describe('DuelMatchPage', () => {
     expect(element.querySelector('.lightning')).toBeNull();
   }));
 
+  it('spends power on a parry that lasts five seconds', fakeAsync(() => {
+    const { fixture, element, bars, press } = open();
+    tick(VERSUS_DURATION_MS);
+    state = { ...state, fighters: [state.fighters[0], { ...state.fighters[1], power: 20 }] };
+    shared.next({ players, state });
+    fixture.detectChanges();
+
+    press('.parry');
+    expect(state.fighters[1]).toEqual(jasmine.objectContaining({ power: 0, parry: 20 }));
+    expect(bars()).toEqual(['100', '0', '100', '0']);
+    expect(element.querySelector('.parry')?.classList.contains('active')).toBeTrue();
+
+    tick(PARRY_DURATION_MS - 1);
+    expect(state.fighters[1].parry).toBe(20);
+    tick(1);
+    fixture.detectChanges();
+    expect(state.fighters[1].parry).toBe(0);
+    expect(element.querySelector('.parry')?.classList.contains('active')).toBeFalse();
+  }));
+
+  it('shows a shield on a parrying target, and red only if damage got through', fakeAsync(() => {
+    const { fixture, element } = open();
+    tick(VERSUS_DURATION_MS);
+    const red = () => element.querySelectorAll('.taking-damage').length;
+
+    shared.next({ players, state, lastStrike: { sequence: 1, attacker: 0, power: 40, parry: 40 } });
+    fixture.detectChanges();
+    expect(element.querySelector('.shield')?.getAttribute('alt')).toBe('Alice parried');
+    expect(red()).toBe(0);
+    tick(STRIKE_EFFECT_MS);
+    fixture.detectChanges();
+    expect(element.querySelector('.shield')).toBeNull();
+
+    shared.next({ players, state, lastStrike: { sequence: 2, attacker: 1, power: 60, parry: 20 } });
+    fixture.detectChanges();
+    expect(element.querySelector('.shield')?.getAttribute('alt')).toBe('Bob parried');
+    expect(red()).toBe(1);
+    tick(STRIKE_EFFECT_MS);
+  }));
+
   it('keeps the arena visible for a final strike before showing the result', fakeAsync(() => {
     const { fixture, element } = open();
     tick(VERSUS_DURATION_MS);
-    shared.next({ players, state: { ...state, winner: 1 }, lastStrike: { sequence: 1, attacker: 1 } });
+    shared.next({
+      players,
+      state: { ...state, winner: 1 },
+      lastStrike: { sequence: 1, attacker: 1, power: 40, parry: 0 },
+    });
     tick();
     fixture.detectChanges();
     expect(element.querySelector('.arena')).not.toBeNull();
