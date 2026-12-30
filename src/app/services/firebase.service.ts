@@ -51,6 +51,7 @@ export interface UserData {
   country: string;
   country_code: string;
   exp: number;
+  duelScore?: number;
   level: number;
   timeBonus: number;
   lastActive: Timestamp;

@@ -244,6 +244,10 @@ export class HomePage {
     this.router.navigateByUrl('tabs/home/how-to');
   }
 
+  goToDuel() {
+    this.router.navigateByUrl('tabs/home/duel');
+  }
+
   goToGame() {
     /* if(this.appPlayerData) {
       this.appPlayerData.completedCampaignsIds.includes();

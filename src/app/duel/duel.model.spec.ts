@@ -1,0 +1,77 @@
+import {
+  answerQuestion,
+  applyDamage,
+  closestOpponent,
+  forfeit,
+  getDuelLeague,
+  newDuel,
+  seededShuffle,
+  strike,
+} from './duel.model';
+
+describe('Trivia Duel rules', () => {
+  it('moves power by 20% per answer, within 0 and 100', () => {
+    let duel = answerQuestion(newDuel(), 0, false);
+    expect(duel.fighters[0].power).toBe(0);
+    for (let i = 0; i < 6; i++) duel = answerQuestion(duel, 0, true);
+    expect(duel.fighters[0].power).toBe(100);
+    expect(answerQuestion(duel, 0, false).fighters[0].power).toBe(80);
+  });
+
+  it('turns power into damage and spends it', () => {
+    const hpAfterStrike = (power: number) => {
+      const duel = newDuel();
+      duel.fighters[0].power = power;
+      const next = strike(duel, 0);
+      return [next.fighters[1].hp, next.fighters[0].power];
+    };
+
+    expect([20, 40, 60, 80, 100].map(hpAfterStrike)).toEqual([
+      [100, 20], [90, 0], [75, 0], [50, 0], [20, 0],
+    ]);
+  });
+
+  it('gives a forfeited duel to the other player, unless it is already decided', () => {
+    const duel = forfeit(newDuel(), 0);
+    expect(duel.winner).toBe(1);
+    expect(forfeit(duel, 1)).toBe(duel);
+  });
+
+  it('gives both players the same question order for a match', () => {
+    const items = Array.from({ length: 20 }, (_, index) => index);
+    const order = seededShuffle(items, 'match-1');
+    expect(seededShuffle(items, 'match-1')).toEqual(order);
+    expect(seededShuffle(items, 'match-2')).not.toEqual(order);
+    expect([...order].sort((a, b) => a - b)).toEqual(items);
+  });
+  it('assigns leagues at their boundaries', () => {
+    expect([0, 2500, 2501, 5000, 5001, 7500, 7501, 10000].map(getDuelLeague)).toEqual([
+      'Bronze', 'Bronze', 'Silver', 'Silver', 'Gold', 'Gold', 'Diamond', 'Diamond',
+    ]);
+  });
+
+  it('pairs with the closest score in either direction, never with yourself', () => {
+    const me = { uid: 'me', name: 'Me', score: 3000 };
+    const higher = { uid: 'higher', name: 'H', score: 3200 };
+    const lower = { uid: 'lower', name: 'L', score: 2900 };
+
+    expect(closestOpponent(me, [me, higher, lower])).toBe(lower);
+    expect(closestOpponent(me, [higher])).toBe(higher);
+    expect(closestOpponent(me, [me])).toBeUndefined();
+  });
+
+  it('plays a third round at one win each and then declares the winner', () => {
+    let duel = applyDamage(newDuel(), 1, 100);
+    duel = applyDamage(duel, 0, 40);
+    expect(duel.fighters[0].hp).toBe(60);
+
+    duel = applyDamage(duel, 0, 70);
+    expect(duel.round).toBe(3);
+    expect(duel.winner).toBeNull();
+    expect(duel.fighters.map((f) => [f.hp, f.power, f.roundsWon])).toEqual([[100, 0, 1], [100, 0, 1]]);
+
+    duel = applyDamage(duel, 1, 100);
+    expect(duel.winner).toBe(0);
+    expect(applyDamage(duel, 0, 100)).toBe(duel);
+  });
+});

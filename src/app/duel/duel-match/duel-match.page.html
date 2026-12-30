@@ -1,0 +1,103 @@
+<ion-content scroll-y="false">
+  @if (match(); as current) {
+  <div class="stage">
+    @if (result(); as outcome) {
+    <div class="result" role="status">
+      <div class="outcome">{{ outcome.won ? 'You win!' : 'You lose' }}</div>
+      @if (outcome.points !== null) {
+      <div>{{ outcome.points > 0 ? '+' : '' }}{{ outcome.points }} league points</div>
+      <div>{{ outcome.score }} ({{ outcome.league }} league)</div>
+      }
+      @if (errorMessage()) {
+      <div class="error">{{ errorMessage() }}</div>
+      }
+      <button class="leave" type="button" (click)="leave()">Back to Trivia Duel</button>
+    </div>
+    } @else if (phase() === 'versus') {
+    <div class="versus">
+      <figure class="player">
+        <img class="portrait" [src]="portrait" alt="" />
+        <figcaption class="name">{{ current.self.name }}</figcaption>
+      </figure>
+      <div class="vs">VS</div>
+      <figure class="player">
+        <img class="portrait mirrored" [src]="portrait" alt="" />
+        <figcaption class="name">{{ current.opponent.name }}</figcaption>
+      </figure>
+    </div>
+    } @else {
+    <div class="arena">
+      @for (player of [current.self, current.opponent]; track $index) {
+      <section class="fighter" [class.right]="$index === 1">
+        <div
+          class="bar health"
+          role="progressbar"
+          [attr.aria-label]="player.name + ' health'"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="fighters()[$index].hp"
+        >
+          <div class="fill" [style.width.%]="fighters()[$index].hp"></div>
+          <span>HP {{ fighters()[$index].hp }}%</span>
+        </div>
+        <div
+          class="bar power"
+          role="progressbar"
+          [attr.aria-label]="player.name + ' power'"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="fighters()[$index].power"
+        >
+          <div class="fill" [style.width.%]="fighters()[$index].power"></div>
+          <span>Power {{ fighters()[$index].power }}%</span>
+        </div>
+        <div class="avatar">
+          <img class="portrait" [class.mirrored]="$index === 1" [src]="portrait" alt="" />
+          <button
+            class="strike"
+            type="button"
+            [attr.aria-label]="player.name + ' strike'"
+            [disabled]="$index === 1 || !canStrike()"
+            (click)="strikeOpponent()"
+          >
+            Strike
+          </button>
+        </div>
+        <div class="name">{{ player.name }}</div>
+        <div class="wins" [attr.aria-label]="fighters()[$index].roundsWon + ' rounds won'">
+          <span class="pip" [class.won]="fighters()[$index].roundsWon >= 1"></span>
+          <span class="pip" [class.won]="fighters()[$index].roundsWon >= 2"></span>
+        </div>
+      </section>
+      }
+      <div class="middle">
+        <div class="round">Round {{ duel().round }}</div>
+        @if (question(); as current) {
+        <div class="quiz">
+          <p class="question">{{ current.question }}</p>
+          <div class="options">
+            @for (option of current.answers.options; track $index) {
+            <button
+              class="option"
+              type="button"
+              [class.correct]="chosen() === option && option.correct"
+              [class.wrong]="chosen() === option && !option.correct"
+              [disabled]="!ready() || chosen() !== null"
+              (click)="answer(option)"
+            >
+              {{ option.label }}
+            </button>
+            }
+          </div>
+        </div>
+        }
+        @if (errorMessage()) {
+        <div class="error" role="alert">{{ errorMessage() }}</div>
+        }
+        <button class="leave" type="button" (click)="confirmLeave()">Leave duel</button>
+      </div>
+    </div>
+    }
+  </div>
+  }
+</ion-content>

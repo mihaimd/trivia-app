@@ -1,0 +1,90 @@
+<ion-header>
+  <ion-toolbar class="bg-dark">
+    <ion-buttons slot="start">
+      <ion-menu-button class="text-light d-block" autoHide="false"></ion-menu-button>
+    </ion-buttons>
+    <ion-title>How To Play</ion-title>
+  </ion-toolbar>
+</ion-header>
+<ion-content [fullscreen]="true" class="fixed-bg ion-padding">
+  <div class="river-wrapper">
+    <div class="sidebarBox">
+      <div class="content">
+        <strong>How to Play Trivia Duel</strong>
+        <p>
+          Challenge another player in a head-to-head <b>Trivia Duel</b>.
+        </p>
+
+        <h5>1. <b>Finding a Partner:</b></h5>
+        <p>
+          You are paired with a searching player whose duel score is closest to
+          yours.
+        </p>
+
+        <h5>2. <b>Health and Power:</b></h5>
+        <p>
+          Each round you start with <b>100% health</b> and <b>0% power</b>. They
+          are only used in the duel, and health does not regenerate.
+        </p>
+
+        <h5>3. <b>Questions:</b></h5>
+        <p>
+          Both players get the same questions, with no timer. A correct answer
+          adds <b>20% power</b> and a wrong answer removes <b>20%</b>.
+        </p>
+
+        <h5>4. <b>Strike:</b></h5>
+        <p>
+          Press <b>Strike</b> to hit your opponent. It uses all of your power.
+        </p>
+        <p>
+          40% power: 10 HP<br />
+          60% power: 25 HP<br />
+          80% power: 50 HP<br />
+          100% power: 80 HP
+        </p>
+
+        <h5>5. <b>Rounds:</b></h5>
+        <p>
+          You lose a round when your health reaches 0. The first player to win
+          <b>2 rounds</b> wins the duel.
+        </p>
+
+        <h5>6. <b>Leagues:</b></h5>
+        <p>
+          Duel score goes from 0 to 10000 and is separate from your experience
+          points. A win adds <b>100 points</b>. A loss, or leaving a duel, removes
+          <b>50 points</b>.
+        </p>
+        <p>
+          Bronze: 0 - 2500<br />
+          Silver: 2501 - 5000<br />
+          Gold: 5001 - 7500<br />
+          Diamond: 7501 - 10000
+        </p>
+
+        <p class="ion-text-center duel-score">
+          <b>Your score: {{ score() }} ({{ league() }} league)</b>
+        </p>
+
+        @if (errorMessage()) {
+        <p class="ion-text-center duel-error" role="alert">{{ errorMessage() }}</p>
+        }
+
+        @if (searching()) {
+        <p class="ion-text-center" role="status">
+          <ion-spinner name="circular"></ion-spinner><br />
+          Searching for a duel partner...
+        </p>
+        <button class="blue" type="button" (click)="cancelSearch()">
+          <div class="button-text fs1-3rem">Cancel Search</div>
+        </button>
+        } @else {
+        <button class="blue" type="button" (click)="searchPartner()">
+          <div class="button-text fs1-3rem">Search Duel Partner</div>
+        </button>
+        }
+      </div>
+    </div>
+  </div>
+</ion-content>

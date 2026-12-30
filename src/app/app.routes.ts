@@ -42,6 +42,15 @@ export const routes: Routes = [
         loadComponent: () => import('./how-to/how-to.page').then(m => m.HowToPage)
       },
       {
+        path: 'home/duel',
+        loadComponent: () => import('./duel/duel-how-to/duel-how-to.page').then(m => m.DuelHowToPage)
+      },
+      {
+        path: 'home/duel/match',
+        data: { hideNavigation: true },
+        loadComponent: () => import('./duel/duel-match/duel-match.page').then(m => m.DuelMatchPage)
+      },
+      {
         path: 'home/question-river',
         loadComponent: () => import('./question-river/question-river.page').then(m => m.QuestionRiverPage)
       },
