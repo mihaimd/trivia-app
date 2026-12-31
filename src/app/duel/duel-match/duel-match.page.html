@@ -42,7 +42,7 @@
             [attr.aria-valuenow]="fighters()[$index].hp"
           >
             <div class="decoration">HP {{ fighters()[$index].hp }}%</div>
-            <div class="filling primary gradient"></div>
+            <div class="filling primary gradient" [class.critical]="fighters()[$index].hp <= 20"></div>
             <div class="health-mask" [style.width.%]="100 - fighters()[$index].hp"></div>
           </div>
         </div>

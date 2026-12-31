@@ -152,6 +152,19 @@ describe('DuelMatchPage', () => {
     flush();
   }));
 
+  it('pulses a health bar once it drops to 20%', fakeAsync(() => {
+    const { fixture, element } = open();
+    tick(VERSUS_DURATION_MS);
+    state = { ...state, fighters: [{ ...state.fighters[0], hp: 25 }, { ...state.fighters[1], hp: 20 }] };
+    shared.next({ players, state });
+    fixture.detectChanges();
+
+    // Alice is the second player in the shared document, so she is shown first with 20%.
+    const [own, opponent] = Array.from(element.querySelectorAll('.filling.gradient'));
+    expect(getComputedStyle(own).animationName).toBe('pulse');
+    expect(opponent.classList.contains('critical')).toBeFalse();
+  }));
+
   it('labels each fighter strike according to their power', fakeAsync(() => {
     const { fixture, element } = open();
     tick(VERSUS_DURATION_MS);
