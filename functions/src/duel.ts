@@ -4,7 +4,11 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import source from '../../src/assets/data/questionsByCampaign1.json';
 import {
   DUEL_LOSS_POINTS,
+  DUEL_ANSWER_FEEDBACK_MS,
   DUEL_PARRY_MS,
+  DUEL_QUESTION_MS,
+  DUEL_ROUND_MS,
+  DUEL_START_DELAY_MS,
   DUEL_WIN_POINTS,
   DuelMatch,
   DuelPlayer,
@@ -24,6 +28,7 @@ import {
   parry,
   seededShuffle,
   strike,
+  timeOutRound,
 } from '../../src/app/duel/duel.model';
 
 /** A player who has not been heard from for this long loses the duel. */
@@ -59,6 +64,7 @@ interface ServerData {
   parryUntil: number[];
   lastSeen: number[];
   joined: boolean[];
+  questionEndsAt?: (number | null)[];
 }
 
 type MatchRequest = Extract<DuelRequest, { matchId: string }>;
@@ -67,13 +73,13 @@ export async function handleDuel(
   db: Firestore,
   caller: Caller,
   request: DuelRequest,
-  now = Date.now(),
+  now?: number,
 ): Promise<DuelResponse> {
   switch (request?.action) {
     case 'search':
       // Cleanup must never break the search.
-      if (request.fresh) await deleteOldData(db, now).catch((error) => console.warn('Cleanup failed:', error));
-      return search(db, caller, request.fresh, now);
+      if (request.fresh) await deleteOldData(db, now ?? Date.now()).catch((error) => console.warn('Cleanup failed:', error));
+      return search(db, caller, request.fresh, now ?? Date.now());
     case 'cancel':
       await db.collection('duelQueue').doc(caller.uid).delete();
       return {};
@@ -120,6 +126,7 @@ function search(db: Firestore, caller: Caller, fresh: boolean, now: number): Pro
       players: [self, opponent],
       uids: [self.uid, opponent.uid],
       state: newDuel(),
+      roundEndsAt: null,
       createdAt: Timestamp.fromMillis(now),
     });
     transaction.set(matchRef.collection('server').doc('data'), {
@@ -129,6 +136,7 @@ function search(db: Firestore, caller: Caller, fresh: boolean, now: number): Pro
       parryUntil: [0, 0],
       lastSeen: [now, now],
       joined: [false, false],
+      questionEndsAt: [null, null],
     } satisfies ServerData);
     transaction.set(ownRef, { ...self, status: 'matched', lastSeen: now, match });
     transaction.set(queue.doc(opponent.uid), {
@@ -142,10 +150,11 @@ function search(db: Firestore, caller: Caller, fresh: boolean, now: number): Pro
 }
 
 /** Applies one player's action. Only this code ever changes a duel. */
-function play(db: Firestore, uid: string, request: MatchRequest, now: number): Promise<DuelResponse> {
+function play(db: Firestore, uid: string, request: MatchRequest, providedNow?: number): Promise<DuelResponse> {
   const matchRef = db.collection('duelMatches').doc(request.matchId);
   const serverRef = matchRef.collection('server').doc('data');
   return db.runTransaction(async (transaction) => {
+    const now = providedNow ?? Date.now();
     const match = (await transaction.get(matchRef)).data() as SharedDuel | undefined;
     const server = (await transaction.get(serverRef)).data() as ServerData | undefined;
     const me = match?.uids?.indexOf(uid) as FighterIndex | -1 | undefined;
@@ -155,14 +164,21 @@ function play(db: Firestore, uid: string, request: MatchRequest, now: number): P
     const self = me as FighterIndex;
     const other: FighterIndex = self === 0 ? 1 : 0;
     const order = seededShuffle(QUESTIONS, server.seed);
+    const questionEndsAt = server.questionEndsAt ??= [null, null];
     const question = (): DuelQuestion => {
       const number = server.asked[self];
       // Start over when the file runs out.
       const item = order[number % order.length];
-      return { number, text: item.question, options: item.answers.options.map((option) => option.label) };
+      return {
+        number,
+        text: item.question,
+        options: item.answers.options.map((option) => option.label),
+        expiresAt: questionEndsAt[self] ?? 0,
+      };
     };
 
     let state: DuelState = match.state;
+    let roundEndsAt = match.roundEndsAt ?? null;
     for (const player of [0, 1] as const) {
       if (server.parryUntil[player] <= now) state = endParry(state, player);
     }
@@ -172,16 +188,41 @@ function play(db: Firestore, uid: string, request: MatchRequest, now: number): P
     const response: DuelResponse = {};
     let lastStrike = match.lastStrike;
     let noShow = false;
+    if (state.winner === null && request.action === 'ping' && now - server.lastSeen[other] > ABSENT_MS) {
+      state = forfeit(state, other);
+      noShow = !server.joined[other];
+    }
+    if (state.winner === null && roundEndsAt === null && server.joined.every(Boolean)) {
+      roundEndsAt = now + DUEL_START_DELAY_MS + DUEL_ROUND_MS;
+    }
+
+    // Apply expirations before any action, including actions from the other player.
+    if (state.winner === null && roundEndsAt !== null) {
+      const cutoff = Math.min(now, roundEndsAt);
+      for (const player of [0, 1] as const) {
+        const deadline = questionEndsAt[player];
+        if (deadline !== null && deadline <= cutoff) {
+          state = answerQuestion(state, player, false);
+          server.asked[player]++;
+          questionEndsAt[player] = null;
+        }
+      }
+    }
+    let roundChanged = false;
+    if (state.winner === null && roundEndsAt !== null && now >= roundEndsAt) {
+      state = timeOutRound(state);
+      roundChanged = true;
+      roundEndsAt = state.winner === null ? now + DUEL_ROUND_MS : null;
+    }
+    const started = roundEndsAt !== null && now >= roundEndsAt - DUEL_ROUND_MS;
+    const previousRound = state.round;
     switch (request.action) {
       case 'ping':
-        if (state.winner === null && now - server.lastSeen[other] > ABSENT_MS) {
-          state = forfeit(state, other);
-          noShow = !server.joined[other];
-        }
         break;
       case 'answer': {
         // A repeated or outdated answer is ignored.
-        if (state.winner !== null || request.number !== server.asked[self]) break;
+        if (!started || roundChanged || state.winner !== null ||
+            questionEndsAt[self] === null || request.number !== server.asked[self]) break;
         // Stops a script from guessing its way to full power.
         if (now - server.lastAnswer[self] < MIN_ANSWER_MS) {
           throw new HttpsError('resource-exhausted', 'Answering too fast.');
@@ -193,9 +234,11 @@ function play(db: Firestore, uid: string, request: MatchRequest, now: number): P
         state = answerQuestion(state, self, option.correct);
         server.asked[self]++;
         server.lastAnswer[self] = now;
+        questionEndsAt[self] = now + DUEL_ANSWER_FEEDBACK_MS + DUEL_QUESTION_MS;
         break;
       }
       case 'strike': {
+        if (!started || roundChanged) break;
         const power = state.fighters[self].power;
         const targetParry = state.fighters[other].parry;
         const next = strike(state, self);
@@ -206,6 +249,7 @@ function play(db: Firestore, uid: string, request: MatchRequest, now: number): P
         break;
       }
       case 'parry': {
+        if (!started || roundChanged) break;
         const next = parry(state, self);
         if (next !== state) server.parryUntil[self] = now + DUEL_PARRY_MS;
         state = next;
@@ -216,21 +260,28 @@ function play(db: Firestore, uid: string, request: MatchRequest, now: number): P
         break;
     }
 
+    if (state.round !== previousRound) roundEndsAt = now + DUEL_ROUND_MS;
+    if (state.winner !== null) roundEndsAt = null;
+    if (state.winner === null && roundEndsAt !== null && questionEndsAt[self] === null) {
+      questionEndsAt[self] = Math.max(now, roundEndsAt - DUEL_ROUND_MS) + DUEL_QUESTION_MS;
+    }
+
     let results = match.results;
     // Reads must all happen before the first write, so settle before saving.
     if (match.state.winner === null && state.winner !== null) {
       results = await settle(db, transaction, match.uids, state.winner, noShow, now);
     }
-    if (state !== match.state) {
+    if (state !== match.state || roundEndsAt !== (match.roundEndsAt ?? null)) {
       transaction.update(matchRef, {
         state,
+        roundEndsAt,
         ...(lastStrike ? { lastStrike } : {}),
         ...(results ? { results } : {}),
       });
     }
     transaction.set(serverRef, server);
 
-    return { ...response, state, question: question(), ...(results ? { results } : {}) };
+    return { ...response, state, question: question(), serverNow: now, ...(results ? { results } : {}) };
   });
 }
 

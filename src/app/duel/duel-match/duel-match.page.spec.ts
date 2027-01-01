@@ -7,6 +7,8 @@ import { DuelMatchmakingService } from '../duel-matchmaking.service';
 import { DuelStateService } from '../duel-state.service';
 import {
   DUEL_PARRY_MS,
+  DUEL_QUESTION_MS,
+  DUEL_ROUND_MS,
   DuelMatch,
   DuelRequest,
   DuelResponse,
@@ -41,6 +43,7 @@ describe('DuelMatchPage', () => {
   let shared: Subject<SharedDuel>;
   let state: DuelState;
   let lastStrike: DuelStrike | undefined;
+  let roundEndsAt: number;
   let duelStates: jasmine.SpyObj<DuelStateService>;
   let alerts: jasmine.SpyObj<AlertController>;
 
@@ -54,6 +57,7 @@ describe('DuelMatchPage', () => {
       uids: ['b', 'a'],
       state,
       lastStrike,
+      roundEndsAt,
       ...(state.winner !== null ? { results: results() } : {}),
     });
 
@@ -61,15 +65,22 @@ describe('DuelMatchPage', () => {
   function server() {
     let number = 0;
     let parryEndsAt = 0;
+    let questionEndsAt = Date.now() + VERSUS_DURATION_MS + DUEL_QUESTION_MS;
     return async (request: DuelRequest): Promise<DuelResponse> => {
       const before = state;
       const response: DuelResponse = {};
       if (state.fighters[1].parry && Date.now() >= parryEndsAt) state = endParry(state, 1);
+      if (Date.now() >= questionEndsAt) {
+        state = answerQuestion(state, 1, false);
+        number++;
+        questionEndsAt = Date.now() + DUEL_QUESTION_MS;
+      }
       switch (request.action) {
         case 'answer':
           response.correct = request.option === 0;
           state = answerQuestion(state, 1, response.correct);
           number++;
+          questionEndsAt = Date.now() + ANSWER_FEEDBACK_MS + DUEL_QUESTION_MS;
           break;
         case 'strike':
           lastStrike = {
@@ -92,7 +103,8 @@ describe('DuelMatchPage', () => {
       return {
         ...response,
         state,
-        question: { number, text: `Question ${number}?`, options: ['Yes', 'No'] },
+        serverNow: Date.now(),
+        question: { number, text: `Question ${number}?`, options: ['Yes', 'No'], expiresAt: questionEndsAt },
         ...(state.winner !== null ? { results: results() } : {}),
       };
     };
@@ -102,6 +114,7 @@ describe('DuelMatchPage', () => {
     shared = new Subject<SharedDuel>();
     state = newDuel();
     lastStrike = undefined;
+    roundEndsAt = Date.now() + VERSUS_DURATION_MS + DUEL_ROUND_MS;
     duelStates = jasmine.createSpyObj<DuelStateService>('DuelStateService', ['watch', 'act', 'saveScore']);
     duelStates.watch.and.returnValue(shared);
     duelStates.act.and.callFake(server());
@@ -153,6 +166,27 @@ describe('DuelMatchPage', () => {
     expect(masks.map((mask) => mask.style.width)).toEqual(['0%', '100%', '0%', '100%']);
     expect(element.textContent).toContain('Alice');
     expect(element.textContent).toContain('Bob');
+    end();
+  }));
+
+  it('shows the round countdown and advances an unanswered question after 10 seconds', fakeAsync(() => {
+    const { fixture, element, press } = open();
+    tick(VERSUS_DURATION_MS);
+    fixture.detectChanges();
+    expect(element.querySelector('.round-timer')?.textContent?.trim()).toBe('99');
+    press('.option');
+    tick(ANSWER_FEEDBACK_MS);
+    fixture.detectChanges();
+    expect(state.fighters[1].power).toBe(20);
+    expect(element.querySelector('.question')?.textContent).toContain('Question 1?');
+    tick(DUEL_QUESTION_MS - 1);
+    fixture.detectChanges();
+    expect(state.fighters[1].power).toBe(20);
+    expect(element.querySelector('.round-timer')?.textContent?.trim()).toBe('89');
+    tick(1);
+    fixture.detectChanges();
+    expect(state.fighters[1].power).toBe(0);
+    expect(element.querySelector('.question')?.textContent).toContain('Question 2?');
     end();
   }));
 
@@ -262,6 +296,7 @@ describe('DuelMatchPage', () => {
     expect(state.fighters[1].power).toBe(0);
     const portraits = () => Array.from(element.querySelectorAll<HTMLImageElement>('.fighter .portrait'));
     expect(portraits().map((portrait) => portrait.classList.contains('taking-damage'))).toEqual([false, true]);
+    expect(element.querySelector('.sword')?.getAttribute('alt')).toBe('Alice strikes');
     expect(getComputedStyle(portraits()[1]).filter).toContain('rgb(255, 0, 0)');
 
     tick(STRIKE_EFFECT_MS - 1);
@@ -270,6 +305,7 @@ describe('DuelMatchPage', () => {
     tick(1);
     fixture.detectChanges();
     expect(element.querySelector('.lightning')).toBeNull();
+    expect(element.querySelector('.sword')).toBeNull();
     expect(portraits().map((portrait) => portrait.classList.contains('taking-damage'))).toEqual([false, false]);
 
     publish();
@@ -283,6 +319,7 @@ describe('DuelMatchPage', () => {
     expect(lightning?.classList.contains('from-opponent')).toBeTrue();
     expect(lightning?.getAttribute('src')).toContain('strike=2');
     expect(portraits().map((portrait) => portrait.classList.contains('taking-damage'))).toEqual([true, false]);
+    expect(element.querySelector('.sword')?.getAttribute('alt')).toBe('Bob strikes');
 
     tick(STRIKE_EFFECT_MS / 2);
     lastStrike = { sequence: 3, attacker: 1, power: 40, parry: 0 };

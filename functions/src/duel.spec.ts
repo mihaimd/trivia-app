@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import type { Firestore } from 'firebase-admin/firestore';
-import { DuelRequest } from '../../src/app/duel/duel.model';
+import { DUEL_QUESTION_MS, DUEL_ROUND_MS, DUEL_START_DELAY_MS, DuelRequest } from '../../src/app/duel/duel.model';
 import { ABSENT_MS, DAILY_RATED_DUELS, QUESTIONS, handleDuel } from './duel';
 
 /** Just enough of Firestore. Like the real one, transactions cannot read after writing. */
@@ -56,9 +56,14 @@ describe('duel function', () => {
   let now: number;
 
   const call = (uid: string, request: DuelRequest) => handleDuel(db, { uid, name: uid }, request, now);
-  const pair = async () => {
+  const pair = async (join = true) => {
     await call('a', { action: 'search', fresh: true });
     const { match } = await call('b', { action: 'search', fresh: true });
+    if (join) {
+      await call('a', { action: 'ping', matchId: match!.id });
+      await call('b', { action: 'ping', matchId: match!.id });
+      now += DUEL_START_DELAY_MS;
+    }
     return match!.id;
   };
   const act = (uid: string, action: 'ping' | 'strike' | 'parry' | 'leave', matchId: string) =>
@@ -100,7 +105,7 @@ describe('duel function', () => {
   it('sends questions without answers and charges power only for the server\'s question', async () => {
     const id = await pair();
     const { question } = await act('a', 'ping', id);
-    assert.deepEqual(Object.keys(question!).sort(), ['number', 'options', 'text']);
+    assert.deepEqual(Object.keys(question!).sort(), ['expiresAt', 'number', 'options', 'text']);
     assert.ok(question!.options.every((option) => typeof option === 'string'));
 
     const first = await answer('a', id);
@@ -157,7 +162,7 @@ describe('duel function', () => {
   });
 
   it('gives no points if the opponent never joined', async () => {
-    const id = await pair();
+    const id = await pair(false);
     now += ABSENT_MS + 1;
     const { results } = await act('a', 'ping', id);
     assert.deepEqual(results![0], { before: 3750, after: 3750, unrated: 'no-show' });
@@ -171,5 +176,93 @@ describe('duel function', () => {
     }
     assert.equal(results![0].unrated, 'daily-limit');
     assert.equal(docs.get('duelScores/b').score, 3750 + DAILY_RATED_DUELS * 100);
+  });
+
+  it('expires unanswered questions on the server before accepting an action', async () => {
+    const id = await pair();
+    await charge('a', id, 1);
+    const current = (await act('a', 'ping', id)).question!;
+    now = current.expiresAt - 1;
+    assert.equal((await act('b', 'ping', id)).state!.fighters[1].power, 20);
+    now++;
+    const expired = await call('a', { action: 'answer', matchId: id, number: current.number, option: 0 });
+    assert.equal(expired.correct, undefined);
+    assert.equal(expired.state!.fighters[1].power, 0);
+    assert.equal(expired.question!.number, current.number + 1);
+    assert.equal(expired.question!.expiresAt, now + DUEL_QUESTION_MS);
+  });
+
+  it('does not accept an answer before the question is issued or the round starts', async () => {
+    const id = await pair(false);
+    await act('a', 'ping', id);
+    await act('b', 'ping', id);
+    const early = await call('a', { action: 'answer', matchId: id, number: 0, option: 0 });
+    assert.equal(early.correct, undefined);
+    now += DUEL_START_DELAY_MS;
+    const response = await call('a', { action: 'answer', matchId: id, number: 0, option: 0 });
+    assert.equal(typeof response.correct, 'boolean');
+  });
+
+  it('resolves a round at 99 seconds and starts a new timer', async () => {
+    const id = await pair();
+    const path = `duelMatches/${id}`;
+    const match = docs.get(path);
+    match.state.fighters[0].hp = 75;
+    now = match.roundEndsAt;
+    docs.get(`${path}/server/data`).lastSeen = [now, now];
+    match.state.fighters[1].power = 40;
+    docs.get(`${path}/server/data`).questionEndsAt = [now + 1, now + 1];
+    const result = await act('a', 'strike', id);
+    assert.equal(result.state!.round, 2);
+    assert.deepEqual(result.state!.fighters.map((fighter) => fighter.roundsWon), [0, 1]);
+    assert.equal(result.state!.fighters[0].hp, 100);
+    assert.equal(docs.get(path).roundEndsAt, now + DUEL_ROUND_MS);
+  });
+
+  it('resets expired power before deciding a timed round', async () => {
+    const id = await pair();
+    const path = `duelMatches/${id}`;
+    const match = docs.get(path);
+    match.state.fighters[0].power = 40;
+    now = match.roundEndsAt;
+    const server = docs.get(`${path}/server/data`);
+    server.lastSeen = [now, now];
+    server.questionEndsAt = [now, now + 1];
+    const result = await act('a', 'ping', id);
+    assert.equal(result.state!.round, 2);
+    assert.deepEqual(result.state!.fighters.map((fighter) => fighter.roundsWon), [0, 0]);
+  });
+
+  it('uses power to break a health tie and plays another round on an exact tie', async () => {
+    const id = await pair();
+    const path = `duelMatches/${id}`;
+    const match = docs.get(path);
+    match.state.fighters[0].power = 40;
+    now = match.roundEndsAt;
+    docs.get(`${path}/server/data`).lastSeen = [now, now];
+    docs.get(`${path}/server/data`).questionEndsAt = [now + 1, now + 1];
+    let result = await act('a', 'ping', id);
+    assert.deepEqual(result.state!.fighters.map((fighter) => fighter.roundsWon), [1, 0]);
+    now = docs.get(path).roundEndsAt;
+    const server = docs.get(`${path}/server/data`);
+    server.lastSeen = [now, now];
+    result = await act('a', 'ping', id);
+    assert.equal(result.state!.round, 3);
+    assert.deepEqual(result.state!.fighters.map((fighter) => fighter.roundsWon), [1, 0]);
+    assert.equal(result.state!.winner, null);
+  });
+
+  it('settles the duel when the timed round gives a player a second round win', async () => {
+    const id = await pair();
+    const path = `duelMatches/${id}`;
+    const match = docs.get(path);
+    match.state.fighters[1].roundsWon = 1;
+    match.state.fighters[0].hp = 50;
+    now = match.roundEndsAt;
+    docs.get(`${path}/server/data`).lastSeen = [now, now];
+    const result = await act('a', 'ping', id);
+    assert.equal(result.state!.winner, 1);
+    assert.equal(result.results![1].after, 3850);
+    assert.equal(docs.get(path).roundEndsAt, null);
   });
 });

@@ -75,6 +75,9 @@
           @if (targeted && strikeEffect?.shielded) {
           <img class="shield" src="assets/img/hero_defending_shield.webp" [alt]="player.name + ' parried'" />
           }
+          @if (strikeEffect && !targeted) {
+          <img class="sword" src="assets/img/Glossy Fantasy Sword Game Icon.webp" [alt]="player.name + ' strikes'" />
+          }
           <div class="actions">
             <button
               class="action strike"
@@ -105,7 +108,10 @@
       </section>
       }
       <div class="middle">
-        <div class="round">Round {{ duel().round }}</div>
+        <div class="round-heading">
+          <div class="round">Round {{ duel().round }}</div>
+          <div class="round-timer" aria-label="Seconds remaining in round">{{ roundSeconds() }}</div>
+        </div>
         @if (question(); as current) {
         <div class="quiz">
           <p class="question">{{ current.text }}</p>
@@ -116,7 +122,7 @@
               type="button"
               [class.correct]="chosen()?.option === $index && chosen()?.correct === true"
               [class.wrong]="chosen()?.option === $index && chosen()?.correct === false"
-              [disabled]="!ready() || chosen() !== null"
+              [disabled]="!canAnswer()"
               (click)="answer($index)"
             >
               {{ option }}

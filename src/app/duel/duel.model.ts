@@ -42,6 +42,10 @@ export interface DuelState {
 /** Must match the region the app calls. */
 export const DUEL_REGION = 'us-central1';
 export const DUEL_PARRY_MS = 5000;
+export const DUEL_ROUND_MS = 99000;
+export const DUEL_QUESTION_MS = 10000;
+export const DUEL_START_DELAY_MS = 3000;
+export const DUEL_ANSWER_FEEDBACK_MS = 1000;
 
 export interface DuelStrike {
   sequence: number;
@@ -62,6 +66,7 @@ export interface SharedDuel {
   players: DuelPlayer[];
   uids: string[];
   state: DuelState;
+  roundEndsAt?: number | null;
   lastStrike?: DuelStrike;
   /** One per player, written when the duel ends. */
   results?: DuelScoreResult[];
@@ -72,6 +77,7 @@ export interface DuelQuestion {
   number: number;
   text: string;
   options: string[];
+  expiresAt: number;
 }
 
 export type DuelRequest =
@@ -86,6 +92,7 @@ export interface DuelResponse {
   results?: DuelScoreResult[];
   question?: DuelQuestion;
   correct?: boolean;
+  serverNow?: number;
 }
 
 export function clampDuelScore(score: number | undefined): number {
@@ -244,9 +251,27 @@ export function applyDamage(
   if (fighters[target].hp > 0) return { ...state, fighters };
 
   const roundWinner: FighterIndex = target === 0 ? 1 : 0;
-  fighters[roundWinner].roundsWon++;
-  if (fighters[roundWinner].roundsWon === DUEL_ROUNDS_TO_WIN) {
-    return { ...state, fighters, winner: roundWinner };
+  return finishRound({ ...state, fighters }, roundWinner);
+}
+
+/** Resolves a timed-out round by health, then power; a tie awards no round. */
+export function timeOutRound(state: DuelState): DuelState {
+  if (state.winner !== null) return state;
+  const [first, second] = state.fighters;
+  const difference = first.hp - second.hp || first.power - second.power;
+  return finishRound(state, difference === 0 ? null : difference > 0 ? 0 : 1);
+}
+
+function finishRound(state: DuelState, roundWinner: FighterIndex | null): DuelState {
+  const fighters: [Fighter, Fighter] = [
+    { ...state.fighters[0] },
+    { ...state.fighters[1] },
+  ];
+  if (roundWinner !== null) {
+    fighters[roundWinner].roundsWon++;
+    if (fighters[roundWinner].roundsWon === DUEL_ROUNDS_TO_WIN) {
+      return { ...state, fighters, winner: roundWinner };
+    }
   }
   return {
     round: state.round + 1,

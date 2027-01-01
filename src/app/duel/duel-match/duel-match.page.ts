@@ -9,6 +9,7 @@ import {
   DUEL_LOSS_POINTS,
   DUEL_PARRY_MS,
   DUEL_POWER_STEP,
+  DUEL_ROUND_MS,
   DuelLeague,
   DuelMatch,
   DuelQuestion,
@@ -54,14 +55,18 @@ export class DuelMatchPage implements OnDestroy {
   private strikeTimer: ReturnType<typeof setTimeout> | undefined;
   private parryTimer: ReturnType<typeof setTimeout> | undefined;
   private heartbeatTimer: ReturnType<typeof setInterval> | undefined;
+  private clockTimer: ReturnType<typeof setInterval> | undefined;
   private parryPending = false;
+  private pingPending = false;
+  private nextDeadlinePingAt = 0;
+  private lastServerNow = 0;
   private subscription: Subscription | undefined;
   private selfIndex: FighterIndex = 0;
   private settled = false;
   private nextQuestion: DuelQuestion | undefined;
   private lastStrikeSequence = 0;
 
-  readonly portrait = 'assets/img/Golden Knight Castle Medallion.png';
+  readonly portrait = 'assets/img/Golden Knight Castle Medallion.webp';
   readonly strikeDamage = strikeDamage;
   readonly match = signal<DuelMatch | null>(null);
   readonly phase = signal<'versus' | 'duel'>('versus');
@@ -72,6 +77,17 @@ export class DuelMatchPage implements OnDestroy {
     return [fighters[this.selfIndex], fighters[this.selfIndex === 0 ? 1 : 0]];
   });
   readonly ready = signal(false);
+  readonly roundEndsAt = signal<number | null>(null);
+  readonly serverClock = signal(0);
+  readonly clockOffset = signal(0);
+  readonly roundSeconds = computed(() => {
+    const deadline = this.roundEndsAt();
+    return deadline === null ? 99 : Math.max(0, Math.min(99, Math.ceil((deadline - this.serverClock()) / 1000)));
+  });
+  readonly roundStarted = computed(() => {
+    const deadline = this.roundEndsAt();
+    return this.serverClock() > 0 && deadline !== null && this.serverClock() >= deadline - DUEL_ROUND_MS;
+  });
   readonly question = signal<DuelQuestion | null>(null);
   /** `correct` stays unknown until the server has checked the answer. */
   readonly chosen = signal<{ option: number; correct?: boolean } | null>(null);
@@ -98,7 +114,13 @@ export class DuelMatchPage implements OnDestroy {
     this.settled = false;
     this.nextQuestion = undefined;
     this.parryPending = false;
+    this.pingPending = false;
+    this.nextDeadlinePingAt = 0;
+    this.lastServerNow = 0;
     this.ready.set(false);
+    this.roundEndsAt.set(null);
+    this.serverClock.set(0);
+    this.clockOffset.set(0);
     this.question.set(null);
     this.chosen.set(null);
     this.result.set(null);
@@ -110,6 +132,7 @@ export class DuelMatchPage implements OnDestroy {
     this.versusTimer = setTimeout(() => this.phase.set('duel'), VERSUS_DURATION_MS);
     this.watch(match);
     this.heartbeatTimer = setInterval(() => void this.ping(), HEARTBEAT_MS);
+    this.clockTimer = setInterval(() => this.tickClock(), 250);
     void this.ping();
   }
 
@@ -128,7 +151,7 @@ export class DuelMatchPage implements OnDestroy {
   async answer(option: number): Promise<void> {
     const match = this.match();
     const question = this.question();
-    if (!match || !question || !this.ready() || this.chosen() || this.duel().winner !== null) return;
+    if (!match || !question || !this.canAnswer()) return;
     this.chosen.set({ option });
     const response = await this.send({ action: 'answer', matchId: match.id, number: question.number, option });
     if (this.match()?.id !== match.id) return;
@@ -140,19 +163,29 @@ export class DuelMatchPage implements OnDestroy {
     if (response.correct === undefined) {
       // The server had already counted an answer to this question.
       this.chosen.set(null);
-      this.question.set(response.question ?? null);
+      this.setQuestion(response.question);
       return;
     }
-    this.nextQuestion = response.question;
+    if (response.question && (!this.nextQuestion || response.question.number >= this.nextQuestion.number)) {
+      this.nextQuestion = response.question;
+    }
     this.chosen.set({ option, correct: response.correct });
     this.feedbackTimer = setTimeout(() => {
       this.chosen.set(null);
-      this.question.set(this.nextQuestion ?? null);
+      this.setQuestion(this.nextQuestion);
     }, ANSWER_FEEDBACK_MS);
   }
 
   canStrike(): boolean {
-    return this.ready() && this.duel().winner === null && strikeDamage(this.fighters()[0].power) > 0;
+    return this.ready() && this.roundStarted() && this.roundSeconds() > 0 &&
+      this.duel().winner === null && strikeDamage(this.fighters()[0].power) > 0;
+  }
+
+  canAnswer(): boolean {
+    const question = this.question();
+    return this.ready() && this.roundStarted() && this.roundSeconds() > 0 &&
+      this.duel().winner === null && !this.chosen() && !!question &&
+      question.expiresAt > this.serverClock();
   }
 
   strikeLabel(power: number): string {
@@ -173,7 +206,8 @@ export class DuelMatchPage implements OnDestroy {
 
   canParry(): boolean {
     const self = this.fighters()[0];
-    return this.ready() && this.duel().winner === null && !self.parry && self.power >= DUEL_POWER_STEP;
+    return this.ready() && this.roundStarted() && this.roundSeconds() > 0 &&
+      this.duel().winner === null && !self.parry && self.power >= DUEL_POWER_STEP;
   }
 
   async parryStrikes(): Promise<void> {
@@ -210,10 +244,13 @@ export class DuelMatchPage implements OnDestroy {
 
   private watch(match: DuelMatch): void {
     this.subscription = this.duelStates.watch(match.id).subscribe({
-      next: ({ players, state, lastStrike, results }) => {
+      next: ({ players, state, lastStrike, results, roundEndsAt }) => {
         this.selfIndex = players[1].uid === match.self.uid ? 1 : 0;
         this.duel.set(state);
+        const previousDeadline = this.roundEndsAt();
+        this.roundEndsAt.set(roundEndsAt ?? null);
         this.ready.set(true);
+        if (roundEndsAt && roundEndsAt !== previousDeadline && !this.question()?.expiresAt) void this.ping();
         if (lastStrike && lastStrike.sequence > this.lastStrikeSequence) {
           this.showStrike(lastStrike);
         }
@@ -229,20 +266,49 @@ export class DuelMatchPage implements OnDestroy {
   /** Tells the server we are still here; it also ends expired parries and absent opponents. */
   private async ping(): Promise<void> {
     const match = this.match();
-    if (!match || this.settled) return;
-    const response = await this.send({ action: 'ping', matchId: match.id });
-    if (!response || this.match()?.id !== match.id) return;
-    // Never step back to an older question, or replace one showing its answer.
-    const { question } = response;
-    if (question && !this.chosen() && question.number >= (this.question()?.number ?? 0)) {
-      this.question.set(question);
+    if (!match || this.settled || this.pingPending) return;
+    this.pingPending = true;
+    try {
+      const response = await this.send({ action: 'ping', matchId: match.id });
+      if (!response || this.match()?.id !== match.id) return;
+      const { question } = response;
+      if (question && this.chosen()) {
+        if (!this.nextQuestion || question.number > this.nextQuestion.number) this.nextQuestion = question;
+      } else {
+        this.setQuestion(question);
+      }
+      await this.finish(match, response.state, response.results);
+    } finally {
+      this.pingPending = false;
     }
-    await this.finish(match, response.state, response.results);
+  }
+
+  private setQuestion(question?: DuelQuestion): void {
+    if (question && question.number >= (this.question()?.number ?? 0)) this.question.set(question);
+  }
+
+  private tickClock(): void {
+    if (!this.lastServerNow || this.settled) return;
+    const now = Date.now() + this.clockOffset();
+    this.serverClock.set(now);
+    const deadline = this.roundEndsAt();
+    const question = this.question();
+    const expired = (deadline !== null && (now >= deadline || !question?.expiresAt)) ||
+      (!this.chosen() && !!question?.expiresAt && now >= question.expiresAt);
+    if (expired && now >= this.nextDeadlinePingAt) {
+      this.nextDeadlinePingAt = now + 1000;
+      void this.ping();
+    }
   }
 
   private async send(request: Extract<DuelRequest, { matchId: string }>): Promise<DuelResponse | undefined> {
     try {
       const response = await this.duelStates.act(request);
+      if (response.serverNow !== undefined && response.serverNow >= this.lastServerNow) {
+        this.lastServerNow = response.serverNow;
+        this.clockOffset.set(response.serverNow - Date.now());
+        this.serverClock.set(response.serverNow);
+      }
       this.errorMessage.set('');
       return response;
     } catch (error) {
@@ -283,6 +349,7 @@ export class DuelMatchPage implements OnDestroy {
     if (current) {
       this.settled = true;
       clearInterval(this.heartbeatTimer);
+      clearInterval(this.clockTimer);
       this.result.set({
         won: state.winner === this.selfIndex,
         points: after - before,
@@ -312,6 +379,7 @@ export class DuelMatchPage implements OnDestroy {
     clearTimeout(this.strikeTimer);
     clearTimeout(this.parryTimer);
     clearInterval(this.heartbeatTimer);
+    clearInterval(this.clockTimer);
     this.lightning.set(null);
     this.subscription?.unsubscribe();
     this.subscription = undefined;

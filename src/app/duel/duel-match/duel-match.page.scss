@@ -148,7 +148,8 @@
     align-items: center;
 }
 
-.shield {
+.shield,
+.sword {
     position: absolute;
     top: calc(var(--h) * 5);
     left: 50%;
@@ -158,6 +159,10 @@
     pointer-events: none;
     filter: drop-shadow(0 0 12px #4fc3f7);
     animation: shield-pop 0.2s ease-out;
+}
+
+.sword {
+    filter: drop-shadow(0 0 12px #ff9800);
 }
 
 @keyframes shield-pop {
@@ -332,6 +337,10 @@
     padding: 0 calc(var(--w) * 2);
     box-sizing: border-box;
 
+    .round-heading {
+        text-align: center;
+    }
+
     .round {
         font-family: "Original Surfer", sans-serif;
         font-size: calc(var(--h) * 8);
@@ -345,5 +354,11 @@
         // A text shadow would paint over the clipped gradient.
         text-shadow: none;
         filter: drop-shadow(1px 1px 2px #000);
+    }
+
+    .round-timer {
+        font-size: calc(var(--h) * 5);
+        font-weight: 700;
+        line-height: 1;
     }
 }
