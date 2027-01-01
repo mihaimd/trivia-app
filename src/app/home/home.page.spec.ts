@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AlertController, ModalController } from '@ionic/angular';
 import { Timestamp } from 'firebase/firestore';
 import { BehaviorSubject, of } from 'rxjs';
+import { DuelStateService } from '../duel/duel-state.service';
 import { MySeasons, Seasons } from '../interfaces/chapter-interface';
 import { AuthService } from '../services/auth.service';
 import { DataService } from '../services/data.service';
@@ -97,6 +98,7 @@ describe('HomePage season status', () => {
         { provide: Router, useValue: {} },
         { provide: AlertController, useValue: alertController },
         { provide: ModalController, useValue: {} },
+        { provide: DuelStateService, useValue: { syncScore: () => Promise.resolve() } },
       ],
     }).overrideComponent(HomePage, {
       remove: { imports: [AvatarComponent, HeaderComponent, ProgressBarComponent] },

@@ -1,16 +1,30 @@
 import { signal } from '@angular/core';
-import { TestBed, discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';
+import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { AlertController } from '@ionic/angular';
 import { Subject } from 'rxjs';
-import { DataService } from '../../services/data.service';
 import { DuelMatchmakingService } from '../duel-matchmaking.service';
-import { DuelStateService, DuelStrike, SharedDuel } from '../duel-state.service';
-import { DuelMatch, DuelState, newDuel } from '../duel.model';
+import { DuelStateService } from '../duel-state.service';
+import {
+  DUEL_PARRY_MS,
+  DuelMatch,
+  DuelRequest,
+  DuelResponse,
+  DuelScoreResult,
+  DuelState,
+  DuelStrike,
+  SharedDuel,
+  answerQuestion,
+  endParry,
+  forfeit,
+  newDuel,
+  parry,
+  strike,
+} from '../duel.model';
 import {
   ANSWER_FEEDBACK_MS,
   DuelMatchPage,
-  PARRY_DURATION_MS,
+  HEARTBEAT_MS,
   STRIKE_EFFECT_MS,
   VERSUS_DURATION_MS,
 } from './duel-match.page';
@@ -18,15 +32,11 @@ import {
 describe('DuelMatchPage', () => {
   const match: DuelMatch = {
     id: 'match',
-    self: { uid: 'a', name: 'Alice', score: 0 },
-    opponent: { uid: 'b', name: 'Bob', score: 10 },
+    self: { uid: 'a', name: 'Alice', score: 2450 },
+    opponent: { uid: 'b', name: 'Bob', score: 2460 },
   };
   // Alice is the second player in the shared document.
   const players = [match.opponent, match.self];
-  const question = (text: string) => ({
-    question: text,
-    answers: { options: [{ label: 'Yes', correct: true }, { label: 'No', correct: false }] },
-  });
 
   let shared: Subject<SharedDuel>;
   let state: DuelState;
@@ -34,27 +44,67 @@ describe('DuelMatchPage', () => {
   let duelStates: jasmine.SpyObj<DuelStateService>;
   let alerts: jasmine.SpyObj<AlertController>;
 
+  const results = (): DuelScoreResult[] => [0, 1].map((player) => ({
+    before: 2450,
+    after: state.winner === player ? 2550 : 2400,
+  }));
+  const publish = () =>
+    shared.next({
+      players,
+      uids: ['b', 'a'],
+      state,
+      lastStrike,
+      ...(state.winner !== null ? { results: results() } : {}),
+    });
+
+  /** Stands in for the Cloud Function. The first option is always the correct one. */
+  function server() {
+    let number = 0;
+    let parryEndsAt = 0;
+    return async (request: DuelRequest): Promise<DuelResponse> => {
+      const before = state;
+      const response: DuelResponse = {};
+      if (state.fighters[1].parry && Date.now() >= parryEndsAt) state = endParry(state, 1);
+      switch (request.action) {
+        case 'answer':
+          response.correct = request.option === 0;
+          state = answerQuestion(state, 1, response.correct);
+          number++;
+          break;
+        case 'strike':
+          lastStrike = {
+            sequence: (lastStrike?.sequence ?? 0) + 1,
+            attacker: 1,
+            power: state.fighters[1].power,
+            parry: state.fighters[0].parry,
+          };
+          state = strike(state, 1);
+          break;
+        case 'parry':
+          state = parry(state, 1);
+          parryEndsAt = Date.now() + DUEL_PARRY_MS;
+          break;
+        case 'leave':
+          state = forfeit(state, 1);
+          break;
+      }
+      if (state !== before) publish();
+      return {
+        ...response,
+        state,
+        question: { number, text: `Question ${number}?`, options: ['Yes', 'No'] },
+        ...(state.winner !== null ? { results: results() } : {}),
+      };
+    };
+  }
+
   function open() {
     shared = new Subject<SharedDuel>();
     state = newDuel();
     lastStrike = undefined;
-    duelStates = jasmine.createSpyObj<DuelStateService>('DuelStateService', ['watch', 'update', 'addScore']);
+    duelStates = jasmine.createSpyObj<DuelStateService>('DuelStateService', ['watch', 'act', 'saveScore']);
     duelStates.watch.and.returnValue(shared);
-    duelStates.update.and.callFake(async (_, move, attacker) => {
-      const next = move(state);
-      if (next !== state && attacker !== undefined) {
-        lastStrike = {
-          sequence: (lastStrike?.sequence ?? 0) + 1,
-          attacker,
-          power: state.fighters[attacker].power,
-          parry: state.fighters[attacker === 0 ? 1 : 0].parry,
-        };
-      }
-      state = next;
-      shared.next({ players, state, lastStrike });
-      return state;
-    });
-    duelStates.addScore.and.resolveTo({ before: 2450, after: 2550 });
+    duelStates.act.and.callFake(server());
     alerts = jasmine.createSpyObj<AlertController>('AlertController', ['create']);
     alerts.create.and.resolveTo({ present: () => Promise.resolve() } as HTMLIonAlertElement);
 
@@ -62,10 +112,6 @@ describe('DuelMatchPage', () => {
       providers: [
         { provide: DuelMatchmakingService, useValue: { match: signal(match) } },
         { provide: DuelStateService, useValue: duelStates },
-        {
-          provide: DataService,
-          useValue: { getQuestionsByCampaignIdFromJsonFile: async () => [question('A?'), question('B?')] },
-        },
         { provide: AlertController, useValue: alerts },
         { provide: Router, useValue: {} },
       ],
@@ -73,7 +119,8 @@ describe('DuelMatchPage', () => {
     const fixture = TestBed.createComponent(DuelMatchPage);
     const element: HTMLElement = fixture.nativeElement;
     fixture.componentInstance.ionViewWillEnter();
-    shared.next({ players, state });
+    publish();
+    tick();
     fixture.detectChanges();
     const bars = () => Array.from(element.querySelectorAll('[role="progressbar"]'))
       .map((bar) => bar.getAttribute('aria-valuenow'));
@@ -84,6 +131,12 @@ describe('DuelMatchPage', () => {
     };
     return { fixture, element, bars, press };
   }
+
+  // Runs out the one-off timers, then drops the heartbeat, which runs until the duel ends.
+  const end = () => {
+    tick(HEARTBEAT_MS);
+    discardPeriodicTasks();
+  };
 
   it('shows the versus screen for 3 seconds, then both fighters', fakeAsync(() => {
     const { fixture, element, bars } = open();
@@ -100,6 +153,7 @@ describe('DuelMatchPage', () => {
     expect(masks.map((mask) => mask.style.width)).toEqual(['0%', '100%', '0%', '100%']);
     expect(element.textContent).toContain('Alice');
     expect(element.textContent).toContain('Bob');
+    end();
   }));
 
   it('charges power with correct answers and strikes the opponent with it', fakeAsync(() => {
@@ -120,7 +174,7 @@ describe('DuelMatchPage', () => {
     const masks = Array.from(element.querySelectorAll<HTMLElement>('.health-mask'));
     expect(masks.map((mask) => mask.style.width)).toEqual(['0%', '100%', '10%', '100%']);
     expect(state.fighters[0].hp).toBe(90);
-    flush();
+    end();
   }));
 
   it('pulses each power bar at 40% and stops when a wrong answer resets power', fakeAsync(() => {
@@ -139,7 +193,8 @@ describe('DuelMatchPage', () => {
     expect(powerBars()[1].classList.contains('critical')).toBeFalse();
 
     state.fighters[0].power = 40;
-    shared.next({ players, state: { ...state } });
+    state = { ...state };
+    publish();
     fixture.detectChanges();
     expect(powerBars()[1].classList.contains('critical')).toBeTrue();
 
@@ -149,20 +204,21 @@ describe('DuelMatchPage', () => {
     expect(bars()).toEqual(['100', '0', '100', '40']);
     expect(powerBars()[0].classList.contains('critical')).toBeFalse();
     expect(powerBars()[1].classList.contains('critical')).toBeTrue();
-    flush();
+    end();
   }));
 
   it('pulses a health bar once it drops to 20%', fakeAsync(() => {
     const { fixture, element } = open();
     tick(VERSUS_DURATION_MS);
     state = { ...state, fighters: [{ ...state.fighters[0], hp: 25 }, { ...state.fighters[1], hp: 20 }] };
-    shared.next({ players, state });
+    publish();
     fixture.detectChanges();
 
     // Alice is the second player in the shared document, so she is shown first with 20%.
     const [own, opponent] = Array.from(element.querySelectorAll('.filling.gradient'));
     expect(getComputedStyle(own).animationName).toBe('pulse');
     expect(opponent.classList.contains('critical')).toBeFalse();
+    end();
   }));
 
   it('labels each fighter strike according to their power', fakeAsync(() => {
@@ -178,7 +234,7 @@ describe('DuelMatchPage', () => {
     ];
     for (const { power, label } of cases) {
       state = { ...state, fighters: [{ ...state.fighters[0], power }, { ...state.fighters[1], power }] };
-      shared.next({ players, state });
+      publish();
       fixture.detectChanges();
       const buttons = Array.from(element.querySelectorAll<HTMLButtonElement>('.strike'));
       expect(buttons.map((button) => button.textContent?.trim())).toEqual([label, label]);
@@ -188,13 +244,14 @@ describe('DuelMatchPage', () => {
       expect(buttons[0].disabled).toBe(power < 40);
       expect(buttons[1].disabled).toBeTrue();
     }
+    end();
   }));
 
   it('shows each successful strike for one second in the attacker direction', fakeAsync(() => {
     const { fixture, element, press } = open();
     tick(VERSUS_DURATION_MS);
     state = { ...state, fighters: [{ ...state.fighters[0] }, { ...state.fighters[1], power: 40 }] };
-    shared.next({ players, state });
+    publish();
     fixture.detectChanges();
 
     press('.strike');
@@ -215,12 +272,12 @@ describe('DuelMatchPage', () => {
     expect(element.querySelector('.lightning')).toBeNull();
     expect(portraits().map((portrait) => portrait.classList.contains('taking-damage'))).toEqual([false, false]);
 
-    shared.next({ players, state, lastStrike });
+    publish();
     fixture.detectChanges();
     expect(element.querySelector('.lightning')).toBeNull();
 
     lastStrike = { sequence: 2, attacker: 0, power: 40, parry: 0 };
-    shared.next({ players, state, lastStrike });
+    publish();
     fixture.detectChanges();
     lightning = element.querySelector<HTMLImageElement>('.lightning');
     expect(lightning?.classList.contains('from-opponent')).toBeTrue();
@@ -229,7 +286,7 @@ describe('DuelMatchPage', () => {
 
     tick(STRIKE_EFFECT_MS / 2);
     lastStrike = { sequence: 3, attacker: 1, power: 40, parry: 0 };
-    shared.next({ players, state, lastStrike });
+    publish();
     fixture.detectChanges();
     expect(element.querySelector('.lightning')?.classList.contains('from-opponent')).toBeFalse();
     expect(element.querySelector('.lightning')?.getAttribute('src')).toContain('strike=3');
@@ -240,13 +297,14 @@ describe('DuelMatchPage', () => {
     tick(STRIKE_EFFECT_MS / 2);
     fixture.detectChanges();
     expect(element.querySelector('.lightning')).toBeNull();
+    end();
   }));
 
   it('spends power on a parry that lasts five seconds', fakeAsync(() => {
     const { fixture, element, bars, press } = open();
     tick(VERSUS_DURATION_MS);
     state = { ...state, fighters: [state.fighters[0], { ...state.fighters[1], power: 20 }] };
-    shared.next({ players, state });
+    publish();
     fixture.detectChanges();
 
     press('.parry');
@@ -254,12 +312,13 @@ describe('DuelMatchPage', () => {
     expect(bars()).toEqual(['100', '0', '100', '0']);
     expect(element.querySelector('.parry')?.classList.contains('active')).toBeTrue();
 
-    tick(PARRY_DURATION_MS - 1);
+    tick(DUEL_PARRY_MS - 1);
     expect(state.fighters[1].parry).toBe(20);
     tick(1);
     fixture.detectChanges();
     expect(state.fighters[1].parry).toBe(0);
     expect(element.querySelector('.parry')?.classList.contains('active')).toBeFalse();
+    end();
   }));
 
   it('shows a shield on a parrying target, and red only if damage got through', fakeAsync(() => {
@@ -267,7 +326,8 @@ describe('DuelMatchPage', () => {
     tick(VERSUS_DURATION_MS);
     const red = () => element.querySelectorAll('.taking-damage').length;
 
-    shared.next({ players, state, lastStrike: { sequence: 1, attacker: 0, power: 40, parry: 40 } });
+    lastStrike = { sequence: 1, attacker: 0, power: 40, parry: 40 };
+    publish();
     fixture.detectChanges();
     expect(element.querySelector('.shield')?.getAttribute('alt')).toBe('Alice parried');
     expect(red()).toBe(0);
@@ -275,21 +335,20 @@ describe('DuelMatchPage', () => {
     fixture.detectChanges();
     expect(element.querySelector('.shield')).toBeNull();
 
-    shared.next({ players, state, lastStrike: { sequence: 2, attacker: 1, power: 60, parry: 20 } });
+    lastStrike = { sequence: 2, attacker: 1, power: 60, parry: 20 };
+    publish();
     fixture.detectChanges();
     expect(element.querySelector('.shield')?.getAttribute('alt')).toBe('Bob parried');
     expect(red()).toBe(1);
-    tick(STRIKE_EFFECT_MS);
+    end();
   }));
 
   it('keeps the arena visible for a final strike before showing the result', fakeAsync(() => {
     const { fixture, element } = open();
     tick(VERSUS_DURATION_MS);
-    shared.next({
-      players,
-      state: { ...state, winner: 1 },
-      lastStrike: { sequence: 1, attacker: 1, power: 40, parry: 0 },
-    });
+    state = { ...state, winner: 1 };
+    lastStrike = { sequence: 1, attacker: 1, power: 40, parry: 0 };
+    publish();
     tick();
     fixture.detectChanges();
     expect(element.querySelector('.arena')).not.toBeNull();
@@ -297,33 +356,51 @@ describe('DuelMatchPage', () => {
     tick(STRIKE_EFFECT_MS);
     fixture.detectChanges();
     expect(element.querySelector('.result')?.textContent).toContain('You win!');
+    end();
   }));
 
-  it('awards the win once and announces the new league', fakeAsync(() => {
+  it('saves the score the server awarded once and announces the new league', fakeAsync(() => {
     const { fixture, element } = open();
 
-    const won: DuelState = { ...state, winner: 1 };
-    shared.next({ players, state: won });
-    shared.next({ players, state: won });
+    state = { ...state, winner: 1 };
+    publish();
+    publish();
     tick();
     fixture.detectChanges();
 
-    expect(duelStates.addScore).toHaveBeenCalledOnceWith('a', 100);
+    expect(duelStates.saveScore).toHaveBeenCalledOnceWith('a', 2550);
     expect(element.textContent).toContain('You win!');
+    expect(element.textContent).toContain('+100 league points');
     expect(alerts.create).toHaveBeenCalledOnceWith(jasmine.objectContaining({
       message: 'You passed from Bronze to Silver.',
     }));
-    flush();
-    discardPeriodicTasks();
+    end();
   }));
 
-  it('counts leaving an unfinished duel as a loss', fakeAsync(() => {
+  it('asks the server to count leaving an unfinished duel as a loss', fakeAsync(() => {
     const { fixture } = open();
 
     fixture.componentInstance.ionViewWillLeave();
     tick();
 
-    expect(state.winner).toBe(0);
-    expect(duelStates.addScore).toHaveBeenCalledOnceWith('a', -50);
+    expect(duelStates.act).toHaveBeenCalledWith({ action: 'leave', matchId: 'match' });
+    expect(duelStates.saveScore).toHaveBeenCalledOnceWith('a', 2400);
+    end();
+  }));
+
+  it('keeps reporting it is here and lets an undelivered answer be sent again', fakeAsync(() => {
+    const { fixture, element, press } = open();
+    tick(VERSUS_DURATION_MS);
+    fixture.detectChanges();
+    duelStates.act.calls.reset();
+    tick(HEARTBEAT_MS - VERSUS_DURATION_MS);
+    expect(duelStates.act).toHaveBeenCalledOnceWith({ action: 'ping', matchId: 'match' });
+
+    duelStates.act.and.rejectWith(new Error('offline'));
+    spyOn(console, 'error');
+    press('.option');
+    expect(element.textContent).toContain('Could not reach the duel');
+    expect(element.querySelector<HTMLButtonElement>('.option')!.disabled).toBeFalse();
+    end();
   }));
 });

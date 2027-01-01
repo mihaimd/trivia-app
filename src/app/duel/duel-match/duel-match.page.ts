@@ -3,46 +3,40 @@ import { Router } from '@angular/router';
 import { ScreenOrientation } from '@capacitor/screen-orientation';
 import { AlertController, IonContent } from '@ionic/angular';
 import { Subscription } from 'rxjs';
-import { OptionInterface, QuestionInterface } from '../../interfaces/chapter-interface';
-import { DataService } from '../../services/data.service';
 import { DuelMatchmakingService } from '../duel-matchmaking.service';
-import { DuelStateService, DuelStrike } from '../duel-state.service';
+import { DuelStateService } from '../duel-state.service';
 import {
   DUEL_LOSS_POINTS,
+  DUEL_PARRY_MS,
   DUEL_POWER_STEP,
-  DUEL_WIN_POINTS,
   DuelLeague,
   DuelMatch,
+  DuelQuestion,
+  DuelRequest,
+  DuelResponse,
+  DuelScoreResult,
   DuelState,
+  DuelStrike,
   FighterIndex,
-  answerQuestion,
-  endParry,
-  forfeit,
   getDuelLeague,
   newDuel,
   parriedDamage,
-  parry,
-  seededShuffle,
-  strike,
   strikeDamage,
 } from '../duel.model';
 
 export const VERSUS_DURATION_MS = 3000;
 export const ANSWER_FEEDBACK_MS = 1000;
 export const STRIKE_EFFECT_MS = 1000;
-export const PARRY_DURATION_MS = 5000;
-const PARRY_RETRY_MS = 1000;
-// Placeholder until the duel has its own question file.
-const DUEL_QUESTIONS_CAMPAIGN = 1;
+/** How often the server is told this player is still here. */
+export const HEARTBEAT_MS = 10000;
 
 interface DuelResult {
   won: boolean;
-  points: number | null;
-  score: number | null;
-  league: DuelLeague | null;
+  points: number;
+  score: number;
+  league: DuelLeague;
+  unrated?: DuelScoreResult['unrated'];
 }
-
-type Option = OptionInterface;
 
 @Component({
   selector: 'app-duel-match',
@@ -53,19 +47,18 @@ type Option = OptionInterface;
 export class DuelMatchPage implements OnDestroy {
   private matchmaking = inject(DuelMatchmakingService);
   private duelStates = inject(DuelStateService);
-  private dataService = inject(DataService);
   private alertController = inject(AlertController);
   private router = inject(Router);
   private versusTimer: ReturnType<typeof setTimeout> | undefined;
   private feedbackTimer: ReturnType<typeof setTimeout> | undefined;
   private strikeTimer: ReturnType<typeof setTimeout> | undefined;
   private parryTimer: ReturnType<typeof setTimeout> | undefined;
+  private heartbeatTimer: ReturnType<typeof setInterval> | undefined;
   private parryPending = false;
   private subscription: Subscription | undefined;
   private selfIndex: FighterIndex = 0;
   private settled = false;
-  private questions: QuestionInterface[] = [];
-  private questionNumber = signal(0);
+  private nextQuestion: DuelQuestion | undefined;
   private lastStrikeSequence = 0;
 
   readonly portrait = 'assets/img/Golden Knight Castle Medallion.png';
@@ -79,8 +72,9 @@ export class DuelMatchPage implements OnDestroy {
     return [fighters[this.selfIndex], fighters[this.selfIndex === 0 ? 1 : 0]];
   });
   readonly ready = signal(false);
-  readonly question = signal<QuestionInterface | null>(null);
-  readonly chosen = signal<Option | null>(null);
+  readonly question = signal<DuelQuestion | null>(null);
+  /** `correct` stays unknown until the server has checked the answer. */
+  readonly chosen = signal<{ option: number; correct?: boolean } | null>(null);
   readonly result = signal<DuelResult | null>(null);
   readonly errorMessage = signal('');
   readonly lightning = signal<{
@@ -102,8 +96,8 @@ export class DuelMatchPage implements OnDestroy {
     this.phase.set('versus');
     this.selfIndex = 0;
     this.settled = false;
-    this.questions = [];
-    this.questionNumber.set(0);
+    this.nextQuestion = undefined;
+    this.parryPending = false;
     this.ready.set(false);
     this.question.set(null);
     this.chosen.set(null);
@@ -114,8 +108,9 @@ export class DuelMatchPage implements OnDestroy {
     // Browsers that cannot lock orientation rely on the CSS rotation instead.
     ScreenOrientation.lock({ orientation: 'landscape' }).catch(() => undefined);
     this.versusTimer = setTimeout(() => this.phase.set('duel'), VERSUS_DURATION_MS);
-    void this.loadQuestions(match);
     this.watch(match);
+    this.heartbeatTimer = setInterval(() => void this.ping(), HEARTBEAT_MS);
+    void this.ping();
   }
 
   ionViewWillLeave(): void {
@@ -130,11 +125,30 @@ export class DuelMatchPage implements OnDestroy {
     this.stop();
   }
 
-  async answer(option: Option): Promise<void> {
-    if (!this.ready() || this.chosen() || this.duel().winner !== null) return;
-    this.chosen.set(option);
-    this.feedbackTimer = setTimeout(() => this.nextQuestion(), ANSWER_FEEDBACK_MS);
-    await this.move((state) => answerQuestion(state, this.selfIndex, option.correct));
+  async answer(option: number): Promise<void> {
+    const match = this.match();
+    const question = this.question();
+    if (!match || !question || !this.ready() || this.chosen() || this.duel().winner !== null) return;
+    this.chosen.set({ option });
+    const response = await this.send({ action: 'answer', matchId: match.id, number: question.number, option });
+    if (this.match()?.id !== match.id) return;
+    if (!response) {
+      // Not delivered, so the same question can be answered again.
+      this.chosen.set(null);
+      return;
+    }
+    if (response.correct === undefined) {
+      // The server had already counted an answer to this question.
+      this.chosen.set(null);
+      this.question.set(response.question ?? null);
+      return;
+    }
+    this.nextQuestion = response.question;
+    this.chosen.set({ option, correct: response.correct });
+    this.feedbackTimer = setTimeout(() => {
+      this.chosen.set(null);
+      this.question.set(this.nextQuestion ?? null);
+    }, ANSWER_FEEDBACK_MS);
   }
 
   canStrike(): boolean {
@@ -152,9 +166,9 @@ export class DuelMatchPage implements OnDestroy {
   }
 
   async strikeOpponent(): Promise<void> {
-    if (!this.canStrike()) return;
-    const attacker = this.selfIndex;
-    await this.move((state) => strike(state, attacker), attacker);
+    const match = this.match();
+    if (!match || !this.canStrike()) return;
+    await this.send({ action: 'strike', matchId: match.id });
   }
 
   canParry(): boolean {
@@ -163,11 +177,14 @@ export class DuelMatchPage implements OnDestroy {
   }
 
   async parryStrikes(): Promise<void> {
-    if (this.parryPending || !this.canParry()) return;
+    const match = this.match();
+    if (!match || this.parryPending || !this.canParry()) return;
     this.parryPending = true;
     clearTimeout(this.parryTimer);
-    const self = this.selfIndex;
-    if (await this.move((state) => parry(state, self))) this.endParryAfter(PARRY_DURATION_MS);
+    if (await this.send({ action: 'parry', matchId: match.id })) {
+      // The server decides when the parry is over; ask once that time has passed.
+      if (this.subscription) this.parryTimer = setTimeout(() => void this.ping(), DUEL_PARRY_MS);
+    }
     this.parryPending = false;
   }
 
@@ -191,32 +208,16 @@ export class DuelMatchPage implements OnDestroy {
     void this.router.navigateByUrl('tabs/home/duel', { replaceUrl: true });
   }
 
-  private async loadQuestions(match: DuelMatch): Promise<void> {
-    try {
-      const all = await this.dataService.getQuestionsByCampaignIdFromJsonFile(DUEL_QUESTIONS_CAMPAIGN);
-      if (this.match()?.id !== match.id) return;
-      // The placeholder file repeats some questions; keep the first copy of each.
-      const unique = all.filter(
-        (item, index) => all.findIndex((other) => other.question === item.question) === index,
-      );
-      this.questions = seededShuffle(unique, match.id);
-      this.showQuestion();
-    } catch (error) {
-      console.error('Unable to load duel questions:', error);
-      this.errorMessage.set('Could not load the questions.');
-    }
-  }
-
   private watch(match: DuelMatch): void {
     this.subscription = this.duelStates.watch(match.id).subscribe({
-      next: ({ players, state, lastStrike }) => {
+      next: ({ players, state, lastStrike, results }) => {
         this.selfIndex = players[1].uid === match.self.uid ? 1 : 0;
         this.duel.set(state);
         this.ready.set(true);
         if (lastStrike && lastStrike.sequence > this.lastStrikeSequence) {
           this.showStrike(lastStrike);
         }
-        if (state.winner !== null) void this.finish(state.winner === this.selfIndex);
+        void this.finish(match, state, results);
       },
       error: (error) => {
         console.error('Unable to follow the duel:', error);
@@ -225,15 +226,30 @@ export class DuelMatchPage implements OnDestroy {
     });
   }
 
-  private nextQuestion(): void {
-    this.questionNumber.update((value) => value + 1);
-    this.chosen.set(null);
-    this.showQuestion();
+  /** Tells the server we are still here; it also ends expired parries and absent opponents. */
+  private async ping(): Promise<void> {
+    const match = this.match();
+    if (!match || this.settled) return;
+    const response = await this.send({ action: 'ping', matchId: match.id });
+    if (!response || this.match()?.id !== match.id) return;
+    // Never step back to an older question, or replace one showing its answer.
+    const { question } = response;
+    if (question && !this.chosen() && question.number >= (this.question()?.number ?? 0)) {
+      this.question.set(question);
+    }
+    await this.finish(match, response.state, response.results);
   }
 
-  private showQuestion(): void {
-    // Start over when the file runs out.
-    this.question.set(this.questions[this.questionNumber() % this.questions.length] ?? null);
+  private async send(request: Extract<DuelRequest, { matchId: string }>): Promise<DuelResponse | undefined> {
+    try {
+      const response = await this.duelStates.act(request);
+      this.errorMessage.set('');
+      return response;
+    } catch (error) {
+      console.error('Unable to reach the duel:', error);
+      this.errorMessage.set('Could not reach the duel. Check your connection.');
+      return undefined;
+    }
   }
 
   private showStrike(strikeEvent: DuelStrike): void {
@@ -248,65 +264,35 @@ export class DuelMatchPage implements OnDestroy {
     this.strikeTimer = setTimeout(() => this.lightning.set(null), STRIKE_EFFECT_MS);
   }
 
-  /** Each player ends their own parry, so differences between device clocks do not matter. */
-  private endParryAfter(delay: number): void {
-    const self = this.selfIndex;
-    this.parryTimer = setTimeout(async () => {
-      const ended = await this.move((state) => endParry(state, self));
-      if (!ended && this.subscription) this.endParryAfter(PARRY_RETRY_MS);
-    }, delay);
-  }
-
-  private async move(change: (state: DuelState) => DuelState, strikeAttacker?: FighterIndex): Promise<boolean> {
-    const match = this.match();
-    if (!match) return false;
-    try {
-      await this.duelStates.update(match.id, change, strikeAttacker);
-      this.errorMessage.set('');
-      return true;
-    } catch (error) {
-      console.error('Unable to update the duel:', error);
-      this.errorMessage.set('Could not reach the duel. Check your connection.');
-      return false;
-    }
-  }
-
   private async giveUp(): Promise<void> {
     const match = this.match();
     if (!match || this.settled) return;
-    const self = this.selfIndex;
-    try {
-      const state = await this.duelStates.update(match.id, (current) => forfeit(current, self));
-      // The opponent may have finished the duel first.
-      await this.finish(state.winner === self);
-    } catch (error) {
-      console.error('Unable to forfeit the duel:', error);
-      await this.finish(false);
-    }
+    const response = await this.send({ action: 'leave', matchId: match.id });
+    // The opponent may have finished the duel first.
+    if (response) await this.finish(match, response.state, response.results);
   }
 
-  /** Applies the league points once per duel. */
-  private async finish(won: boolean): Promise<void> {
-    const match = this.match();
-    if (!match || this.settled) return;
-    this.settled = true;
-    this.result.set({ won, points: null, score: null, league: null });
-
-    try {
-      const { before, after } = await this.duelStates.addScore(
-        match.self.uid,
-        won ? DUEL_WIN_POINTS : DUEL_LOSS_POINTS,
-      );
-      const league = getDuelLeague(after);
-      if (this.match()?.id === match.id) {
-        this.result.set({ won, points: after - before, score: after, league });
-      }
-      const previous = getDuelLeague(before);
-      if (previous !== league) await this.announceLeague(previous, league, after > before);
-    } catch (error) {
-      console.error('Unable to save the league score:', error);
-      this.errorMessage.set('Could not save your league score.');
+  /** Shows the outcome the server decided, and the points it gave, once per duel. */
+  private async finish(match: DuelMatch, state?: DuelState, results?: DuelScoreResult[]): Promise<void> {
+    if (!state || state.winner === null || !results) return;
+    const current = this.match()?.id === match.id;
+    if (current && this.settled) return;
+    const { before, after, unrated } = results[this.selfIndex];
+    const league = getDuelLeague(after);
+    this.duelStates.saveScore(match.self.uid, after);
+    if (current) {
+      this.settled = true;
+      clearInterval(this.heartbeatTimer);
+      this.result.set({
+        won: state.winner === this.selfIndex,
+        points: after - before,
+        score: after,
+        league,
+        unrated,
+      });
     }
+    const previous = getDuelLeague(before);
+    if (previous !== league) await this.announceLeague(previous, league, after > before);
   }
 
   private async announceLeague(from: DuelLeague, to: DuelLeague, promoted: boolean): Promise<void> {
@@ -325,6 +311,7 @@ export class DuelMatchPage implements OnDestroy {
     clearTimeout(this.feedbackTimer);
     clearTimeout(this.strikeTimer);
     clearTimeout(this.parryTimer);
+    clearInterval(this.heartbeatTimer);
     this.lightning.set(null);
     this.subscription?.unsubscribe();
     this.subscription = undefined;

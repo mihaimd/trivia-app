@@ -1,0 +1,21 @@
+{
+  "name": "triviahero-functions",
+  "private": true,
+  "main": "lib/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc && esbuild src/index.ts --bundle --platform=node --target=node22 --packages=external --outfile=lib/index.js",
+    "test": "tsc && esbuild src/duel.spec.ts --bundle --platform=node --target=node22 --packages=external --outfile=lib/duel.spec.js && node --test lib/duel.spec.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.7.0",
+    "firebase-functions": "^7.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

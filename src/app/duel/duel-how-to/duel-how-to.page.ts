@@ -12,6 +12,7 @@ import {
 import { Subscription } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { DuelMatchmakingService } from '../duel-matchmaking.service';
+import { DuelStateService } from '../duel-state.service';
 import { DUEL_START_SCORE, clampDuelScore, getDuelLeague } from '../duel.model';
 
 @Component({
@@ -32,18 +33,24 @@ export class DuelHowToPage implements OnDestroy {
   private authService = inject(AuthService);
   private matchmaking = inject(DuelMatchmakingService);
   private router = inject(Router);
+  private duelStates = inject(DuelStateService);
   private search: Subscription | undefined;
+  private starting = false;
 
   readonly searching = signal(false);
   readonly errorMessage = signal('');
+  readonly needsSignIn = signal(false);
   readonly score = signal(DUEL_START_SCORE);
   readonly league = signal(getDuelLeague(DUEL_START_SCORE));
 
   ionViewWillEnter(): void {
-    const score = clampDuelScore(this.authService.getUserProfileFromLocal()?.duelScore);
-    this.score.set(score);
-    this.league.set(getDuelLeague(score));
+    this.showScore();
     this.errorMessage.set('');
+    this.needsSignIn.set(false);
+    this.duelStates
+      .syncScore()
+      .then(() => this.showScore())
+      .catch((error) => console.warn('Unable to load the duel score:', error));
   }
 
   ionViewWillLeave(): void {
@@ -54,18 +61,23 @@ export class DuelHowToPage implements OnDestroy {
     this.cancelSearch();
   }
 
-  searchPartner(): void {
-    const user = this.authService.getUserProfileFromLocal();
-    if (!user || this.searching()) return;
-    this.searching.set(true);
+  async searchPartner(): Promise<void> {
+    if (this.starting || this.searching()) return;
+    this.starting = true;
     this.errorMessage.set('');
+    this.searching.set(true);
+    const uid = await this.duelStates.signedInUid().catch(() => undefined);
+    this.starting = false;
+    // Cancelled, or left the page, while checking.
+    if (!this.searching()) return;
+    this.needsSignIn.set(!uid);
+    if (!uid) {
+      this.searching.set(false);
+      return;
+    }
 
     this.search = this.matchmaking
-      .search({
-        uid: user.uid,
-        name: user.displayName || 'Player',
-        score: clampDuelScore(user.duelScore),
-      })
+      .search()
       .subscribe({
         next: (match) => {
           this.matchmaking.match.set(match);
@@ -84,5 +96,15 @@ export class DuelHowToPage implements OnDestroy {
     this.search?.unsubscribe();
     this.search = undefined;
     this.searching.set(false);
+  }
+
+  goToSignIn(): void {
+    void this.router.navigateByUrl('tabs/profile');
+  }
+
+  private showScore(): void {
+    const score = clampDuelScore(this.authService.getUserProfileFromLocal()?.duelScore);
+    this.score.set(score);
+    this.league.set(getDuelLeague(score));
   }
 }

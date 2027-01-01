@@ -1,0 +1,40 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Preserve the existing permissions outside the server-controlled duel data.
+    // Rules are combined with OR, so the protected collections must be excluded.
+    match /{collection}/{document=**} {
+      allow read: if collection != 'duelScores'
+                  && collection != 'duelMatches'
+                  && collection != 'duelQueue'
+                  && collection != 'duelPairs';
+      allow write: if request.auth != null
+                   && collection != 'duelScores'
+                   && collection != 'duelMatches'
+                   && collection != 'duelQueue'
+                   && collection != 'duelPairs';
+    }
+
+    match /duelScores/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    match /duelMatches/{matchId} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.uids;
+      allow write: if false;
+    }
+
+    // Queue, pair counts, and match subcollections are server-only.
+    match /duelQueue/{uid} {
+      allow read, write: if false;
+    }
+    match /duelPairs/{pairId} {
+      allow read, write: if false;
+    }
+    match /duelMatches/{matchId}/server/{document} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -18,7 +18,7 @@
         <h5>1. <b>Finding a Partner:</b></h5>
         <p>
           You are paired with a searching player whose duel score is closest to
-          yours.
+          yours. You need to be signed in to play.
         </p>
 
         <h5>2. <b>Health and Power:</b></h5>
@@ -69,7 +69,9 @@
           Duel score goes from 0 to 10000 and is separate from your experience
           points. Players start at <b>3750 points</b> in Silver. A win adds
           <b>100 points</b>. A loss, or leaving a duel, removes
-          <b>50 points</b>.
+          <b>50 points</b>. Closing the app for more than <b>30 seconds</b>
+          during a duel also counts as a loss. Only <b>5 duels a day</b> against
+          the same player change your score.
         </p>
         <p>
           Bronze: 0 - 2500<br />
@@ -81,6 +83,15 @@
         <p class="ion-text-center duel-score">
           <b>Your score: {{ score() }} ({{ league() }} league)</b>
         </p>
+
+        @if (needsSignIn()) {
+        <p class="ion-text-center duel-error" role="alert">
+          Sign in with Google to play Trivia Duel.
+        </p>
+        <button class="blue" type="button" (click)="goToSignIn()">
+          <div class="button-text fs1-3rem">Go to Sign In</div>
+        </button>
+        }
 
         @if (errorMessage()) {
         <p class="ion-text-center duel-error" role="alert">{{ errorMessage() }}</p>

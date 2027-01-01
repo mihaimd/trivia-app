@@ -59,7 +59,7 @@ export class AppConstants {
     public static readonly FB_REF_COMPLETED_CAMPAIGNS: string = 'completedCampaigns';
     public static readonly FB_REF_QUESTION_RIVERS: string = 'questionRivers';
     public static readonly FB_REF_COMPLETED_RIVERS: string = 'completedRivers';
-    public static readonly FB_REF_DUEL_QUEUE: string = 'duelQueue';
+    public static readonly FB_REF_DUEL_SCORES: string = 'duelScores';
     public static readonly FB_REF_DUEL_MATCHES: string = 'duelMatches';
     public static readonly NORMAL_HIT: number = 50;
     public static readonly SPECIAL_HIT: number = 150;

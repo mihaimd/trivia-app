@@ -5,9 +5,12 @@
     @if (result(); as outcome) {
     <div class="result" role="status">
       <div class="outcome">{{ outcome.won ? 'You win!' : 'You lose' }}</div>
-      @if (outcome.points !== null) {
       <div>{{ outcome.points > 0 ? '+' : '' }}{{ outcome.points }} league points</div>
       <div>{{ outcome.score }} ({{ outcome.league }} league)</div>
+      @if (outcome.unrated === 'daily-limit') {
+      <div>Daily limit of 5 rated duels against this opponent reached.</div>
+      } @else if (outcome.unrated === 'no-show') {
+      <div>Your opponent never joined.</div>
       }
       @if (errorMessage()) {
       <div class="error">{{ errorMessage() }}</div>
@@ -105,18 +108,18 @@
         <div class="round">Round {{ duel().round }}</div>
         @if (question(); as current) {
         <div class="quiz">
-          <p class="question">{{ current.question }}</p>
+          <p class="question">{{ current.text }}</p>
           <div class="options">
-            @for (option of current.answers.options; track $index) {
+            @for (option of current.options; track $index) {
             <button
               class="option"
               type="button"
-              [class.correct]="chosen() === option && option.correct"
-              [class.wrong]="chosen() === option && !option.correct"
+              [class.correct]="chosen()?.option === $index && chosen()?.correct === true"
+              [class.wrong]="chosen()?.option === $index && chosen()?.correct === false"
               [disabled]="!ready() || chosen() !== null"
-              (click)="answer(option)"
+              (click)="answer($index)"
             >
-              {{ option.label }}
+              {{ option }}
             </button>
             }
           </div>

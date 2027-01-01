@@ -7,7 +7,9 @@ import {
 } from '@ionic/angular';
 
 // UPDATE ON 01-OCT-25 START
-import { initializeApp, provideFirebaseApp } from '@angular/fire/app';
+import { getApp, initializeApp, provideFirebaseApp } from '@angular/fire/app';
+import { getFunctions, provideFunctions } from '@angular/fire/functions';
+import { DUEL_REGION } from './app/duel/duel.model';
 import { provideAuth, getAuth } from '@angular/fire/auth';
 import { provideFirestore, getFirestore } from '@angular/fire/firestore';
 // UPDATE ON 01-OCT-25 END
@@ -32,6 +34,7 @@ bootstrapApplication(AppComponent, {
     provideFirebaseApp(() => initializeApp(environment.firebase)),
     provideAuth(() => getAuth()),
     provideFirestore(() => getFirestore()),
+    provideFunctions(() => getFunctions(getApp(), DUEL_REGION)),
     // UPDATE ON 01-OCT-25 END Firebase initialization
     provideHttpClient(),
   ],

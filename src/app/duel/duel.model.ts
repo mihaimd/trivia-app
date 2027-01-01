@@ -37,6 +37,57 @@ export interface DuelState {
   winner: FighterIndex | null;
 }
 
+// The types below are shared by the app and the Cloud Function that runs the duel.
+
+/** Must match the region the app calls. */
+export const DUEL_REGION = 'us-central1';
+export const DUEL_PARRY_MS = 5000;
+
+export interface DuelStrike {
+  sequence: number;
+  attacker: FighterIndex;
+  /** Power of the strike, and of the parry it ran into (0 if none). */
+  power: number;
+  parry: number;
+}
+
+export interface DuelScoreResult {
+  before: number;
+  after: number;
+  /** Why no league points were given. */
+  unrated?: 'daily-limit' | 'no-show';
+}
+
+export interface SharedDuel {
+  players: DuelPlayer[];
+  uids: string[];
+  state: DuelState;
+  lastStrike?: DuelStrike;
+  /** One per player, written when the duel ends. */
+  results?: DuelScoreResult[];
+}
+
+/** A question as the player receives it: without the correct answer. */
+export interface DuelQuestion {
+  number: number;
+  text: string;
+  options: string[];
+}
+
+export type DuelRequest =
+  | { action: 'search'; fresh: boolean }
+  | { action: 'cancel' }
+  | { action: 'ping' | 'strike' | 'parry' | 'leave'; matchId: string }
+  | { action: 'answer'; matchId: string; number: number; option: number };
+
+export interface DuelResponse {
+  match?: DuelMatch | null;
+  state?: DuelState;
+  results?: DuelScoreResult[];
+  question?: DuelQuestion;
+  correct?: boolean;
+}
+
 export function clampDuelScore(score: number | undefined): number {
   return Math.min(DUEL_MAX_SCORE, Math.max(0, score ?? DUEL_START_SCORE));
 }

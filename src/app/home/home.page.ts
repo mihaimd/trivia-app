@@ -38,6 +38,7 @@ import { ProgressBarComponent } from '../shared/progress-bar/progress-bar.compon
 import { HeaderComponent } from '../shared/header/header.component';
 import { ModalComponent } from '../shared/modal/modal.component';
 import { firstValueFrom } from 'rxjs';
+import { DuelStateService } from '../duel/duel-state.service';
 import { clampDuelScore, getDuelLeagueProgress } from '../duel/duel.model';
 
 @Component({
@@ -67,6 +68,7 @@ export class HomePage {
   private router = inject(Router);
   private modalCtrl = inject(ModalController);
   private changeDetector = inject(ChangeDetectorRef);
+  private duelStates = inject(DuelStateService);
   public currentUser: UserData | undefined;
   // public journeyProgress: number = 0;
   public challengeProgress: number = 0;
@@ -117,6 +119,10 @@ export class HomePage {
         this.currentUser.exp || 0
       );
     }
+    // The saved copy updates currentUser through guestUserSubject.
+    this.duelStates
+      .syncScore()
+      .catch((error) => console.warn('Unable to load the duel score:', error));
     this.currentSeason = await this.firebaseService.getCurrentSeason();
     this.nextSeason = await firstValueFrom(this.firebaseService.getFutureSeasons());
     this.initHomePage();

@@ -1,0 +1,12 @@
+{
+  "firestore": {
+    "rules": "firestore.duel.rules"
+  },
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "predeploy": ["npm --prefix \"$RESOURCE_DIR\" run build"]
+    }
+  ]
+}
